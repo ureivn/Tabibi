@@ -214,6 +214,9 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 .dayh{list-style:none;font-weight:700;font-size:18px;margin:22px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
 .dayh small{font-size:13px;color:var(--sub);margin-left:6px}
 .tlempty{list-style:none;margin:4px 0 10px}
+#tl li[data-edit]>.c{position:relative;padding-right:30px}
+#tl li[data-edit]>.c::after{content:'✎'/'';position:absolute;right:4px;top:2px;font-size:15px;line-height:1;color:var(--sub);opacity:.85}
+#tl li.done[data-edit]>.c::after{opacity:.6}
 .tlempty button{width:100%;min-height:48px;border:1.5px dashed var(--line);border-radius:12px;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--sub);cursor:pointer}
 #pchd[hidden]{display:none}
 .wiz .sbox{min-height:min(560px,88dvh);display:flex;flex-direction:column}
