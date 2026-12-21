@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Tabibi</title>
+<meta name="description" content="移動中に開いた瞬間、次に乗る電車の時刻とのりばが一番上に出る旅程アプリ。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tabibi">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light;--bg:light-dark(#ffffff,#0c2630);--ink:light-dark(#1d2b33,#eaf6f9);--sub:light-dark(#5e6f78,#9fbac4);--line:light-dark(#dcebf0,#1f3f4a);--soft:light-dark(#eef8fb,#13323d);--card:light-dark(#ffffff,#123542);--sky:#00b4d8;--sun:#f4c430;--coral:#ff6f59;--sign:#f4c430;--signink:#2b2306;--now:light-dark(#0a7ea4,#5fd3ee)}
+:root[data-theme]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+html,body{height:100%}body{overflow:hidden}
+.pager{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.pager::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;min-width:0;height:100%;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;scroll-behavior:smooth;padding:16px max(16px,env(safe-area-inset-left,0px)) 96px}
+.pg>*{max-width:560px;margin-inline:auto}
+.pg2h{font-size:24px;margin:4px auto 14px!important}
+.qadd{display:flex;gap:8px}
+.qadd input{flex:1;min-width:0;font:inherit;font-size:16px;min-height:48px;border-radius:14px;border:2px solid #1d2b33;padding:0 14px;background:#fff;color:var(--ink)}
+.qadd button{min-height:48px;border-radius:14px;border:0;background:#1d2b33;color:#fff;font:inherit;font-weight:700;padding:0 18px}
+.tlact{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tlact button{min-height:40px;border-radius:999px;padding:0 14px;font:inherit;font-weight:700;font-size:14px;border:1.5px solid var(--line);background:#fff;color:#1d2b33;cursor:pointer}
+.tln{margin:6px 0 10px}
+.tl [data-edit]{cursor:pointer}
+.tl .todo .t{color:#c2412d;font-size:14px}
+.sheet{position:fixed;inset:0;background:#0c263066;z-index:30;display:flex;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sbox{background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:22px 22px 0 0;max-height:90dvh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px #0003}
+.sbox h3{margin:0 0 12px;font-size:20px}
+.sbox form{display:grid;gap:10px}
+.fl{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--sub)}
+.sbox input,.sbox select,.sbox textarea{font:inherit;font-size:16px;min-height:46px;border-radius:12px;border:2px solid var(--line);padding:0 12px;background:#fff;color:var(--ink);width:100%;min-width:0}
+.sbox textarea{padding:10px 12px;min-height:160px;line-height:1.5}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.row2[hidden]{display:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:40px;border-radius:9px;font-weight:700}
+.seg input:checked+span{background:#1d2b33;color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--now)}
+[data-for]{display:none;gap:10px}
+form[data-k=st] [data-for=st],form[data-k=mv] [data-for=mv],form[data-k=ev] [data-for=ev]{display:grid}
+.more{display:grid;gap:10px}.more summary{min-height:40px;display:flex;align-items:center;font-weight:700;font-size:14px;color:var(--now);cursor:pointer}.more[open]{gap:10px}
+.perr{color:#c2412d;font-weight:700;font-size:14px;margin:0;min-height:1em}
+.sbtn{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.sbtn button,.pbig{min-height:46px;border-radius:12px;padding:0 18px;font:inherit;font-weight:700;font-size:15px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.sbtn button:last-child,.pbig{background:#1d2b33;color:#fff;border-color:#1d2b33}
+.sbtn button[hidden]{display:none}
+#pdel,#preplace{margin-right:auto;color:#c2412d;border-color:#f1c4bb}
+.pbig{width:100%;margin-top:10px}
+.pprev{list-style:none;margin:10px 0 0;padding:0}
+.pprev li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pprev li i{font-style:normal;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--soft);flex:none}
+.pprev li b{flex:none;min-width:3.2em;text-align:right}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:35;display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:#ffffffee;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 0 var(--line),0 6px 16px #00000014;padding:max(10px,env(safe-area-inset-top,0px)) 18px 10px;font:inherit;font-size:14px;color:#1d2b33;cursor:pointer;min-height:48px;text-align:left}
+.topbar[hidden]{display:none}.topbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.topbar b{flex:none;color:var(--now)}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:14px;background:#1d2b33;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 24px #0004;font-weight:700;font-size:15px;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.toast button{border:0;background:none;color:#f4c430;font:inherit;font-weight:700;min-height:36px;padding:0 6px;cursor:pointer}
+.toast button[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:45;background:#0c263080;display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:#fff;border-radius:20px;padding:20px;width:100%;max-width:360px;box-shadow:0 20px 40px #0005}
+.mbox h3{margin:0 0 6px;font-size:18px}.mbox p{white-space:pre;overflow-wrap:normal;margin:0 0 14px;color:var(--sub);font-size:clamp(12px,3.5vw,14px);line-height:1.6}
+.mbox .sbtn.vert{display:grid;grid-template-columns:1fr}.mbox .sbtn.vert button{width:100%}.mbox .sbtn.vert button:first-child{order:3;background:#fff!important;color:#1d2b33!important;border:1.5px solid var(--line)!important}
+.mbox .sbtn.vert button.danger:nth-child(2){background:#fff!important;color:#c2412d!important;border:1.5px solid #f1c4bb!important}
+.mbox .sbtn button:first-child{background:#fff;color:#1d2b33;border:1.5px solid var(--line)}
+.mbox .sbtn button.danger{background:#c2412d!important;border-color:#c2412d!important;color:#fff!important}
+.pbar{height:8px;border-radius:4px;background:#dcebf0;overflow:hidden;margin-top:10px}.pbar[hidden]{display:none}.pbar i{display:block;height:100%;width:0;background:var(--sky);transition:width .2s}
+.empty{text-align:center;color:var(--sub);padding:24px 8px;font-size:15px;list-style:none}.empty b{display:block;font-size:30px;color:#cfd8dc;margin-bottom:4px}
+.dots3{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:4px;background:#ffffffee;border-radius:999px;padding:4px;box-shadow:0 4px 16px #0000002a;z-index:11}
+.dots3 button{white-space:nowrap;border:0;background:none;min-height:40px;padding:0 16px;border-radius:999px;font-weight:700;font-size:14px;color:var(--sub)}
+.dots3 button[aria-current=true]{background:#1d2b33;color:#fff}
+h2{font-size:20px;margin:36px 0 12px;line-height:1.2}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,svg:focus-visible{outline:3px solid var(--now);outline-offset:2px}
+.note{font-size:13px;color:var(--sub)}
+@media (max-width:700px){.pg{padding-right:48px}}
+.tabs2{position:fixed;right:0;top:22%;display:flex;flex-direction:column;gap:6px;z-index:10;padding-right:env(safe-area-inset-right,0px)}
+.tabs2 a{writing-mode:vertical-rl;text-decoration:none;font-weight:700;font-size:14px;letter-spacing:.1em;color:#1d2b33;background:var(--tc);border-radius:10px 0 0 10px;padding:12px 7px;min-width:36px;box-shadow:-2px 2px 6px #00000022;transition:padding .2s}
+.tabs2 a[aria-current=true]{padding-right:13px;box-shadow:-3px 3px 10px #00000033}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="tabs2" aria-label="ページ内の移動">
+<a href="#top" style="--tc:#00b4d8">いま</a>
+<a href="#sec-tl" style="--tc:#63d6c1">旅程</a>
+<a href="#sec-it" style="--tc:#ff8a78">持ち物</a>
+<a href="#sec-mo" style="--tc:#f4c430">お金</a>
+<a href="#sec-rv" style="--tc:#f7a8cf">記録</a>
+</nav>
+<div class="pager" id="pager">
+<main class="pg" id="pg1">
+
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+header h1{font-size:24px;margin:0;line-height:1.2}
+.tripb{border:0;background:none;font:inherit;font-weight:700;color:inherit;padding:0;cursor:pointer;min-height:44px}
+.tripb small{font-size:15px;color:var(--sub)}
+header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
+.flip{perspective:1200px;aspect-ratio:85.6/54;width:100%;max-width:440px;margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fc{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.back .fc{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;display:flex;color:#1d2b33;background:repeating-linear-gradient(135deg,var(--pat) 0 1px,transparent 1px 8px),var(--tint);box-shadow:0 0 0 1px var(--edge),0 12px 26px -16px #00000055}
+.f1::before,.f1::after{content:"";position:absolute;right:calc(31% - 9px);width:18px;height:18px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1px var(--edge);z-index:2}
+.f1::before{top:-9px}.f1::after{bottom:-9px}
+.main{flex:1;padding:14px 14px 14px 18px;display:flex;flex-direction:column;min-width:0}
+.stub{width:31%;flex:none;background:var(--cbg);color:var(--cink);border-left:2px dashed #ffffffaa;padding:16px 12px 14px;display:flex;flex-direction:column}
+.stub small{font-size:12px;font-weight:700;opacity:.85}
+.stub .v{word-break:keep-all;font-size:17px;font-weight:700;line-height:1.2;margin-top:2px}
+.stub .cdv{font-size:20px}
+.stub .cd{margin-top:auto;font-size:15px;font-weight:700;line-height:1.25}
+.stub .cdv+.dots{margin-top:auto}
+[data-ph=pre]{--cbg:#ff6f59;--cink:#2a1410;--tint:#fff3f0;--pat:#ff6f5924;--edge:#ffd3ca}
+[data-ph=go]{--cbg:#00b4d8;--cink:#0c2630;--tint:#eaf8fc;--pat:#00b4d824;--edge:#bfe9f4}
+[data-ph=here]{--cbg:#f4c430;--cink:#2b2306;--tint:#fff8e2;--pat:#e0a80033;--edge:#f2dd9c}
+[data-ph=mem]{--cbg:#f7a8cf;--cink:#3a1630;--tint:#fff0f7;--pat:#ed45a122;--edge:#f6c6dd}
+[data-ph=mem] .f1::before,[data-ph=mem] .f1::after{display:none}
+.memv{position:absolute;inset:0;background:#1d2b33}.memv video{width:100%;height:100%;object-fit:cover;display:block}
+.memo{position:absolute;left:0;right:0;bottom:0;padding:44px 18px 14px;background:linear-gradient(#0000,#000000b0);color:#fff}
+.memo .mt{font-size:22px;font-weight:700;margin:6px 0 0;line-height:1.2}.memo .md{margin:2px 0 0;font-size:13px;opacity:.92}
+.mst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 8px}.mst span{font-size:12px;font-weight:700;color:#5e6f78}.mst b{display:block;font-size:18px;color:#1d2b33}
+[data-ph=home]{--cbg:linear-gradient(180deg,#1f2f57 0 55%,#5a4a7a 78%,#e0846a 100%);--cink:#f3f1fa;--tint:#eef0f7;--pat:#1f2f5720;--edge:#cfd4e6}
+.top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.ph{background:var(--cbg);color:var(--cink);border-radius:999px;padding:2px 10px}
+.hint{color:#5e6f78}
+.k{margin:6px 0 0;font-size:13px;font-weight:700;color:#5e6f78}
+.ttl{margin:0;font-size:18px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{margin-top:auto}
+.big{font-size:clamp(40px,12vw,54px);font-weight:700;line-height:.95;letter-spacing:-.02em}
+.big small{font-size:16px;margin-left:3px;letter-spacing:0}
+.dots{display:flex;gap:4px;margin-top:6px}
+.dots .dot{box-shadow:0 0 0 2px #ffffffcc}
+.f2{transform:rotateY(180deg);flex-direction:column;padding:14px 18px}
+.f2 h3{margin:6px 0 6px;font-size:15px}
+.f2 .use{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:3px 0}
+.f2 .det{margin-top:auto;align-self:flex-start;font-size:14px;font-weight:700;background:var(--cbg);color:var(--cink);border-radius:10px;padding:6px 10px}
+.wallet{position:relative;max-width:440px;margin:0 auto;padding-bottom:var(--wb,0px)}
+.wallet .flip{position:relative;z-index:3;touch-action:pan-x;-webkit-user-select:none;user-select:none;will-change:transform,opacity}
+.wallet .bk{will-change:transform}
+.hit{position:absolute;inset:0;z-index:5;border-radius:16px}
+.bk{position:absolute;left:0;right:0;top:0;aspect-ratio:85.6/54;border-radius:16px;background:var(--bc);color:var(--bi);cursor:pointer;border:0;padding:0;font:inherit;text-align:left;box-shadow:0 8px 20px -14px #00000066}
+.bk[hidden]{display:none}
+.bk span{position:absolute;left:16px;right:16px;bottom:5px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk1{z-index:2;transform:translateY(26px) scale(.985)}
+.bk2{z-index:1;transform:translateY(52px) scale(.97)}
+.peeks{display:none}
+.nh{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--sub)}
+.nr{display:grid;grid-template-columns:10px 52px minmax(0,1fr);align-items:center;gap:10px;min-height:40px;border-top:1px solid var(--line)}
+.nr i{width:10px;height:10px;border-radius:50%}
+.nr b{font-size:16px;text-align:right}
+.nr span{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prev{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:440px;margin:0 auto 8px;font-size:14px;font-weight:700}
+.prev{min-height:36px}
+.prev button[hidden]{display:none}
+.stp{display:flex;align-items:center;gap:6px}
+.stp i{width:8px;height:8px;border-radius:50%;background:#cfd8dc;transition:transform .15s}
+.stp i.on{background:#1d2b33;transform:scale(1.35)}
+.stp em{font-style:normal;margin-left:6px}
+.prev button{white-space:nowrap;border:0;background:#1d2b33;color:#fff;border-radius:999px;min-height:36px;padding:0 14px;font-weight:700;font:inherit;font-size:14px}
+.whint{max-width:440px;margin:8px auto 0;font-size:13px;color:var(--sub);text-align:center}
+.ph{white-space:nowrap}
+.urg{background:#fff;color:#c2412d;border-radius:999px;padding:2px 10px;font-weight:700}
+.flip.urgent .face{box-shadow:0 0 0 3px #c2412d,0 12px 26px -16px #00000055}
+.wx{margin:6px 0 0;font-size:14px;line-height:1.4}.wx span{font-size:12px;color:#5e6f78}
+.wxbar{flex-basis:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--sub);margin:2px 0 0}
+.wxbar b{color:var(--ink)}
+.wxbar button{min-height:36px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13px;padding:0 12px;cursor:pointer}
+.wxbar button:disabled{opacity:.5}
+.bk{margin-top:16px;padding-top:12px;border-top:1.5px solid var(--line)}
+.bk .sbtn{justify-content:flex-start}
+.bk input[type=file]{display:none}
+.prog{margin:6px 0 0;font-size:14px;font-weight:700}
+.prog i{font-style:normal;color:#c2412d}
+.tl .chx{display:block;margin:12px 0 4px}
+.tl .chx button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:var(--soft);border-radius:12px;min-height:46px;padding:0 14px;font:inherit;font-weight:700;color:var(--sub);cursor:pointer}
+.tl .chx button b{color:var(--ink)}
+.then,.mline{margin:10px 4px 0;font-size:15px;color:var(--sub)}
+.mline{margin:12px auto 0;max-width:440px}
+.then b,.mline b{color:var(--ink)}
+</style>
+<header id="top"><h1><button id="tripBtn" class="tripb" aria-label="旅行の名前と日付を変える"><span id="htitle"></span> <small>✎</small></button></h1><p id="hsub"></p><div class="wxbar" id="wx" aria-live="polite"></div></header>
+<div class="prev" id="prev" hidden><span id="prevt"></span><button id="prevBack">いまに戻る</button></div>
+<div class="wallet" id="wallet"><button class="bk bk2" id="bk2" hidden></button><button class="bk bk1" id="bk1" hidden></button>
+<div class="flip" id="next" role="button" tabindex="0" aria-label="次の移動カード（タップで裏返す、下にスワイプで次の予定）" aria-live="polite"><div class="fc"><div class="face f1" id="f1"></div><div class="face f2" id="f2"></div></div><div class="hit" aria-hidden="true"></div></div></div>
+<p class="whint" id="whint">上下になぞると予定を切り替え・タップで裏返す</p>
+<div class="peeks" id="peeks"></div>
+<p class="mline" id="mline"></p>
+
+<style>
+.tl{list-style:none;margin:0;padding:0}
+.tl>li{display:grid;grid-template-columns:52px 28px minmax(0,1fr);column-gap:8px}
+.tl .t{text-align:right;font-weight:700;font-size:17px;padding-top:1px;line-height:1.3}
+.tl .t small{display:block;font-size:13px;color:var(--sub);font-weight:500}
+.tl .rail{position:relative;display:flex;justify-content:center}
+.tl .rail::before{content:"";position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%)}
+.tl .ch{display:block;margin:22px 0 8px;font-size:15px;font-weight:700;color:var(--now);border-bottom:2px solid var(--line);padding-bottom:4px}
+.tl .ch:first-child{margin-top:0}
+.tl .st .rail::after{content:"";width:16px;height:16px;border-radius:50%;border:4px solid var(--sky);background:var(--bg);margin-top:4px;position:relative;z-index:1}
+.tl .st .c{padding:0 0 10px}
+.tl .st .c b{font-size:18px}
+.tl .c p{margin:2px 0 0;font-size:14px;color:var(--sub)}
+.tl .mv .c{padding:6px 0 14px}
+.tl .walk .rail::before{border-left:4px dotted #9fb3bb}
+.tl .train .rail::before{width:10px;border-left:3px solid var(--sky);border-right:3px solid var(--sky)}
+.mvc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;background:var(--soft);border-radius:12px;padding:8px 10px}
+.mode{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--sky);color:#0c2630}
+.walk .mode{background:#dfe8ec;color:#33454d}
+.mvc b{font-size:15px}
+.mplat{background:var(--sun);color:#2b2306;font-weight:700;font-size:14px;border-radius:6px;padding:1px 8px}
+.mvc p{flex-basis:100%;margin:0!important}
+.tl details{margin-top:4px;font-size:13px;color:var(--sub)}
+.tl summary{cursor:pointer;min-height:32px;display:flex;align-items:center;font-weight:700;color:var(--now)}
+.tl details ul{list-style:none;margin:0;padding:0 0 0 4px}
+.tl .ev .rail::before{width:10px;border-radius:5px;background:var(--sun)}
+.tl .ev .rail::after{content:"★";width:24px;height:24px;border-radius:50%;background:var(--sun);color:#2b2306;font-size:13px;display:grid;place-items:center;margin-top:6px;position:relative;z-index:1}
+.evc{background:#fff6d6;border-radius:14px;padding:10px 12px;margin:4px 0 12px}
+.evc b{font-size:17px;display:block}
+.who{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;font-weight:700}
+.who i{width:24px;height:24px;border-radius:50%;background:var(--coral);color:#fff;font-style:normal;font-size:12px;display:grid;place-items:center}
+.tl .done{opacity:.35}
+.tl .now .rail::before{border-color:var(--coral)!important}
+.tl .now .mvc,.tl .now .evc{outline:2.5px solid var(--coral)}
+.here{display:inline-block;background:var(--sun);color:#2b2306;font-weight:700;font-size:12px;border-radius:6px;padding:1px 8px}
+.chip{display:inline-flex;align-items:center;gap:6px;margin:6px 4px 0 0;font-size:13px;font-weight:700;color:var(--ink);background:var(--soft);border-radius:999px;padding:3px 10px 3px 3px}
+.dot{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;flex:none}
+.dot svg{width:16px;height:16px}
+.tl .c a{color:var(--now);font-weight:700}
+.tl .todo .c b{color:var(--sub)}
+</style>
+<h2 id="sec-tl">タイムライン</h2>
+<form class="qadd" id="qadd"><input id="qin" placeholder="例：20:30 のぞみ号" aria-label="時刻と内容"><button>追加</button></form>
+<p class="note tln">「時刻＋内容」の1行で追加できます。追加した予定をタップすると、のりばやメモを足せます。</p>
+<div class="tlact"><button id="addPlan" type="button">くわしく入力</button><button id="pasteBtn" type="button">メモから作る</button></div>
+<ol class="tl" id="tl"></ol>
+
+<style>
+.bag{background:var(--card);border:2.5px solid var(--sky);border-radius:22px;padding:14px 14px 6px;position:relative;margin-top:26px}
+.bag::before{content:"";position:absolute;top:-22px;left:50%;width:70px;height:22px;transform:translateX(-50%);border:2.5px solid var(--sky);border-bottom:0;border-radius:14px 14px 0 0}
+.bag h3,.rest h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between}
+.bag h3 span,.rest h3 span{color:var(--sub);font-weight:500}
+.it{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 2px;text-align:left}
+.it:last-child{border-bottom:0}
+.ck{width:26px;height:26px;border-radius:8px;border:2.5px solid var(--sub);flex:none;display:grid;place-items:center}
+.it[aria-pressed=true] .ck{background:var(--ink);border-color:var(--ink)}
+.it[aria-pressed=true] .ck::after{content:"";width:7px;height:12px;border:solid var(--bg);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.it[aria-pressed=true] .nm{text-decoration:line-through;color:var(--sub)}
+.nm{flex:1}
+.rest{margin-top:18px}
+.edit{display:block;margin:16px 0 0 auto;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--sub);background:none;font-weight:700}
+</style>
+<h2 id="sec-it">持ち物</h2>
+<div class="bag"><h3>必須<span id="mustc"></span></h3><div id="must"></div></div>
+<div class="rest"><h3>その他の持ち物<span id="restc"></span></h3><div id="rest"></div></div>
+<button class="edit" id="editBtn" aria-expanded="false">編集する</button>
+
+<style>
+.ed{display:none;margin-top:16px;background:var(--soft);border-radius:20px;padding:16px}
+.ed.on{display:block}
+.wheel{display:block;width:min(270px,80vw);margin:0 auto;touch-action:none;user-select:none}
+#spot{transition:transform .3s cubic-bezier(.2,.8,.2,1);transform-origin:130px 130px;pointer-events:none}
+.sg{transition:opacity .2s}.sg{opacity:.28}.sg.sel{opacity:1}
+.sg path{transition:transform .2s;transform-origin:130px 130px}.sg.sel path{transform:scale(1.05)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.tabs button{min-height:40px;border-radius:999px;border:2px solid var(--line);background:var(--bg);padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.tabs button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+.tabs i{width:12px;height:12px;border-radius:50%}
+.er{display:flex;align-items:center;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}
+.er span{flex:1}
+.er button{min-height:36px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-size:14px}
+.er button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.add{display:flex;gap:8px;margin-top:12px}
+.add input{flex:1;font:inherit;font-size:16px;min-height:46px;border-radius:12px;border:2px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink)}
+.add button,#doneBtn{min-height:46px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:700;padding:0 16px}
+#doneBtn{display:block;width:100%;margin-top:14px;background:var(--sky);color:#0c2630}
+</style>
+<div class="ed" id="ed">
+<svg class="wheel" id="wheel" viewBox="0 0 260 260" tabindex="0" role="listbox" aria-label="カテゴリ（光を動かして選ぶ）"><defs><radialGradient id="beam" cx="130" cy="130" r="130" gradientUnits="userSpaceOnUse"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g id="wg"></g><g id="spot"><path d="M130 130L84.1 6.4A132 132 0 0 1 175.9 6.4Z" fill="url(#beam)"/><circle cx="130" cy="10" r="7" fill="var(--card)" stroke="var(--sub)" stroke-width="2"/></g><circle cx="130" cy="130" r="56" fill="var(--card)"/><text id="wc" x="130" y="137" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)"></text></svg>
+<div class="tabs" id="tabs"></div>
+<div id="elist"></div>
+<form class="add" id="addf"><input id="addi" placeholder="持ち物を手入力" aria-label="持ち物の名前"><button>登録</button></form>
+<button id="doneBtn">完了</button>
+</div>
+
+<style>
+.demo{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+.demo label{display:flex;align-items:center;gap:10px;font-weight:700}
+.demo input[type=checkbox]{width:22px;height:22px}
+.demo input[type=range]{width:100%;margin-top:10px;height:32px}
+</style>
+
+
+</main>
+<main class="pg" id="pg2">
+<style>
+.mon{background:var(--soft);border-radius:20px;padding:16px}
+.msum{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.msum small{display:block;font-size:13px;color:var(--sub);font-weight:700}
+.msum b{font-size:30px;line-height:1.1}
+.msum .rest b{color:var(--now)}
+.msum .over b{color:#c2412d}
+.mbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#dcebf0;margin:12px 0 8px}
+.mbar i{display:block;height:100%}
+.mleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:0;padding:0;list-style:none}
+.mleg li{display:flex;align-items:center;gap:5px}
+.mleg i{width:10px;height:10px;border-radius:3px}
+.bud{display:flex;gap:8px;margin-top:12px}
+.mon input,.mon select{font:inherit;font-size:16px;min-height:46px;border-radius:12px;border:2px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink);min-width:0}
+.bud input{flex:1}
+.mon button{min-height:46px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:700;padding:0 16px;font-size:15px}
+.madd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:16px}
+.madd .w{grid-column:1/-1}
+.mlist{margin:14px 0 0;padding:0;list-style:none}
+.mlist li{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}
+.mlist li:last-child{border-bottom:0}
+.mlist .nm2{flex:1;min-width:0}
+.mlist .nm2 span{display:block;font-size:13px;color:var(--sub)}
+.mlist b{white-space:nowrap}
+.mlist button{background:none;color:var(--sub);border:1.5px solid var(--line);min-height:36px;padding:0 10px;font-size:13px}
+</style>
+<h2 id="sec-mo" class="pg2h">お金</h2>
+<section class="mon">
+<div class="msum"><div><small>使った金額</small><b id="mspent"></b></div><div id="mrest"></div></div>
+<div class="mbar" id="mbar"></div>
+<ul class="mleg" id="mleg"></ul>
+<form class="bud" id="budf"><input id="budi" type="number" inputmode="numeric" min="0" placeholder="この旅行の予算（円）" aria-label="予算"><button>予算を保存</button></form>
+<form class="madd" id="maddf">
+<input id="mamt" type="number" inputmode="numeric" min="0" placeholder="金額（円）" aria-label="金額">
+<select id="mcat" aria-label="カテゴリ"></select>
+<input class="w" id="mname" placeholder="なにに使った？（例：物販のアクスタ）" aria-label="内容">
+<select class="w" id="mscn" aria-label="場面"></select>
+<input class="w" id="mscl" placeholder="場面の名前（例：コンビニ）" aria-label="場面の名前" hidden>
+<button class="w">使った金額を追加</button>
+</form>
+<ul class="mlist" id="mlist"></ul>
+<p class="note">新幹線とJRの金額は、きっぷと乗換案内から最初に入れてあります。</p>
+</section>
+
+</main>
+<main class="pg" id="pg3">
+<style>
+.rv{background:var(--soft);border-radius:20px;padding:16px}
+.rv form{display:grid;gap:8px}
+.rv input,.rv select{font:inherit;font-size:16px;min-height:46px;border-radius:12px;border:2px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink);min-width:0}
+.rv input[type=file]{padding:10px 12px}
+.rv button{min-height:46px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px}
+.rv button:disabled{opacity:.5}
+.rvst{font-size:14px;color:var(--sub);margin:8px 0 0;min-height:1.4em}
+.mems{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
+.mems li{background:var(--bg);border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.mems video,.mems img{display:block;width:100%;max-height:60vh;background:#000;object-fit:contain}
+.mems .cap{padding:10px 12px;display:flex;gap:8px;align-items:flex-start}
+.mems .cap div{flex:1;min-width:0}
+.mems .cap b{display:block;font-size:15px}
+.mems .cap span{font-size:14px;color:var(--sub)}
+.mems .cap{flex-wrap:wrap}
+.mems .cap>div{flex:1 1 100%}
+.mems .cap>button:first-of-type{margin-left:auto}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;background:#000}
+.car::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:center}
+.mems .car img,.mems .car video{height:min(60vh,420px);max-height:none}
+.carnav{display:flex;align-items:center;justify-content:center;gap:14px;padding:6px 0 0}
+.carnav button{min-width:44px;min-height:38px!important;padding:0!important;font-size:22px!important;line-height:1;background:var(--soft)!important;color:#1d2b33!important;border:0!important}
+.cnt{font-size:14px;font-weight:700;color:var(--sub);min-width:4.5em;text-align:center}
+.mdall{color:#c2412d!important;border-color:#f1c4bb!important}
+.medit{display:grid;gap:8px;padding:10px 12px}
+.mebtn{display:flex;gap:8px;justify-content:flex-end}
+.mebtn button{min-height:40px!important;padding:0 14px!important}
+.mebtn button:first-child{background:#fff!important;color:#1d2b33!important;border:1.5px solid var(--line)!important}
+.mebtn button:last-child{background:#1d2b33!important;color:#fff!important;border-color:#1d2b33!important}
+.mems .cap button{background:none;color:var(--sub);border:1.5px solid var(--line);min-height:36px;padding:0 10px;font-size:13px}
+</style>
+<h2 id="sec-rv" class="pg2h">振り返り</h2>
+<section class="rv">
+<p class="note" style="margin-top:0">setlogの1日のまとめ動画や、場面ごとの写真・動画をアップロードできます。写真は何枚でもまとめて選べます（1ファイル32MBまで）。</p>
+<form id="rvf">
+<input id="rvfile" type="file" accept="video/*,image/*" multiple aria-label="動画か写真を選ぶ（複数選べます）">
+<select id="rvscn" aria-label="場面"></select>
+<input id="rvlabel" placeholder="場面の名前（例：ホテル、帰りの電車）" aria-label="場面の名前" hidden>
+<input id="rvnote" placeholder="ひとこと（例：物販の列、思ったより早かった）" aria-label="ひとこと">
+<button id="rvbtn">アップロード</button>
+</form>
+<div class="pbar" id="rvbar" hidden><i id="rvbari"></i></div>
+<p class="rvst" id="rvst" aria-live="polite">読み込み中…</p>
+<ul class="mems" id="mems"></ul>
+</section>
+
+</main>
+</div>
+<div class="sheet" id="sheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="shT">
+<h3 id="shT">予定を追加</h3>
+<form id="pform" data-k="st">
+<div class="seg" role="radiogroup" aria-label="種類"><label><input type="radio" name="pk" value="st" checked><span>地点</span></label><label><input type="radio" name="pk" value="mv"><span>移動</span></label><label><input type="radio" name="pk" value="ev"><span>予定</span></label></div>
+<details class="more" id="chmore"><summary>章を変える</summary><label class="fl">章<select id="pch"></select></label></details>
+<div class="row2" id="pnewch" hidden><input id="pchn" placeholder="新しい章の名前" aria-label="新しい章の名前"><select id="pchp" aria-label="章の色"><option value="pre">出発前（コーラル）</option><option value="go">行き（水色）</option><option value="here" selected>現地（黄色）</option><option value="home">帰り（ネイビー）</option></select></div>
+<div data-for="st"><label class="fl">時刻<input type="text" inputmode="numeric" placeholder="例：6:30" id="pt"></label><label class="fl">名前<input id="pb" placeholder="例：家を出る、新大阪"></label><details class="more"><summary>くわしく（期限の言い方）</summary><label class="fl">期限の言い方<input id="pu" placeholder="例：までに出発"></label></details></div>
+<div data-for="mv"><label class="fl">便名・路線<input id="pn" placeholder="例：のぞみ号 新大阪行"></label><div class="row2"><label class="fl">出発<input type="text" inputmode="numeric" placeholder="例：22:57" id="pmf"></label><label class="fl">到着<input type="text" inputmode="numeric" placeholder="例：22:57" id="pmto"></label></div><label class="fl">のりば・座席<input id="ppl" placeholder="例：23番線、7号車 10番C席"></label><details class="more"><summary>くわしく（乗り物・到着地）</summary><label class="fl">乗り物<select id="ptag"><option>電車</option><option>新幹線</option><option>地下鉄</option><option>バス</option><option>徒歩</option><option>飛行機</option><option>その他</option></select></label><label class="fl">到着地<input id="pdest" placeholder="例：新大阪"></label></details></div>
+<div data-for="ev"><label class="fl">名前<input id="peb" placeholder="例：ライブ"></label><div class="row2"><label class="fl">開始<input type="text" inputmode="numeric" placeholder="例：22:57" id="pef"></label><label class="fl">終了<input type="text" inputmode="numeric" placeholder="例：22:57" id="peto"></label></div><label class="fl">一緒の人（任意）<input id="pwho" placeholder="例：友だち"></label></div>
+<label class="fl">メモ<input id="pp" placeholder="例：自由席は早めに列へ"></label>
+<p class="note">時刻は「22:57」のように入れます。日付をまたぐときは「24:02」のように24時以降で書けます。決まっていなければ空けておけば「未定」になります。</p>
+<p class="perr" id="perr" aria-live="polite"></p>
+<div class="sbtn"><button type="button" id="pdel" hidden>削除</button><button type="button" id="pcancel">やめる</button><button id="psave">保存</button></div>
+</form></div></div>
+<div class="sheet" id="tsheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="tsT">
+<h3 id="tsT">旅行の設定</h3>
+<form id="tform"><label class="fl">旅行の名前<input id="tname" placeholder="例：東京、名古屋"></label><label class="fl">日付<input type="date" id="tdate"></label><label class="fl">天気を見る場所<input id="tplace" placeholder="例：東京、名古屋（空なら旅行の名前）"></label>
+<p class="note">日付を変えると、すべての予定がその日の予定になります。</p>
+<div class="sbtn"><button type="button" id="tcancel">やめる</button><button>保存</button></div></form>
+<section class="bk"><h4 style="margin:0 0 6px;font-size:15px">バックアップ</h4><p class="note" style="margin:0 0 8px">予定・持ち物・お金をファイルに書き出せます。機種変更のときや、念のための控えに。写真と動画は入りません。</p>
+<div class="sbtn"><button type="button" id="bkOut">書き出す</button><button type="button" id="bkIn">読み込む</button></div><input type="file" id="bkFile" accept="application/json,.json"><p class="note" style="margin:10px 0 0">天気のデータ：Open-Meteo.com（CC BY 4.0）</p></section>
+<section class="demo"><h4 style="margin:0 0 6px;font-size:15px">プレビュー</h4><p class="note" style="margin:0 0 8px">時刻を動かして、当日のカードの変わり方を確かめられます。人に見せるときや、予定を入れたあとの確認に。</p>
+<label><input type="checkbox" id="demo">時刻を動かして試す</label>
+<input type="range" id="dm" min="360" max="1560" step="1" value="400" aria-label="試す時刻">
+<p class="note" id="dmt"></p>
+<p class="note">時刻とのりばは、自分で調べて入れた予定です。遅れや運休は反映されないので、当日は運行情報も確認してください。</p>
+</section></div></div>
+<div class="sheet" id="psheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="psT">
+<h3 id="psT">メモから予定を作る</h3>
+<p class="note">いつものメモをそのまま貼り付けてください。「15:30 解散」「20:30発 のぞみ号」「22:57着 新大阪」「16:00〜17:00 物販」「〜20:10 東京駅へ」のような行を読み取ります。「行き」「帰り」や【】で囲んだ行は章に、「持ち物」の下の行は持ち物になります。</p>
+<textarea id="pmemo" rows="8" aria-label="メモ"></textarea>
+<label class="fl">章が書いていない行の章<select id="pmch"></select></label>
+<button type="button" id="pparse" class="pbig">読み取る</button>
+<p class="note" id="pinfo"></p>
+<ul id="pprev" class="pprev"></ul>
+<div class="sbtn"><button type="button" id="pcancel2">やめる</button><button type="button" id="preplace" hidden>置き換える</button><button type="button" id="pappend" hidden>追加する</button></div>
+</div></div>
+<button class="topbar" id="topbar" type="button" hidden aria-label="いまのカードに戻る"><span id="topt"></span><b>↑ いまに戻る</b></button>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastT"></span><button id="toastU" type="button" hidden>元に戻す</button></div>
+<div class="modal" id="modal" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="mdT" aria-describedby="mdB"><h3 id="mdT"></h3><p id="mdB"></p><div class="sbtn" id="mdBtns"></div></div></div>
+<nav class="dots3" id="dots3" aria-label="ページ"><button data-pg="0">旅程</button><button data-pg="1">お金</button><button data-pg="2">記録</button></nav>
+
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
