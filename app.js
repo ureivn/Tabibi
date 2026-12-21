@@ -721,11 +721,15 @@ if(!plan||plan.some(r=>!['st','mv','ev'].includes(r.k)||!strOK(r.t)||!strOK(r.f)
 plan.forEach(r=>{if(r.link&&!/^https:\/\//.test(String(r.link)))delete r.link;if(r.stops&&!Array.isArray(r.stops))delete r.stops});
 const ok=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||''),date=ok(d.date)?d.date:todayJ();
 return {sid:d.sid,name:String(d.name||'旅行').slice(0,60),place:String(d.place||'').slice(0,60),date,end:ok(d.end)&&d.end>=date?d.end:date,who:String(d.who||'').slice(0,40),chs:chs&&chs.length?chs:CHS_DEF.map(c=>Object.assign({},c)),plan,items:items||[],ts:+d.ts||0}}
-$('shareBtn').onclick=async()=>{const b=$('shareBtn');b.disabled=true;
-try{const url=location.origin+location.pathname+'#t='+(await packTrip());
-if(navigator.share){try{await navigator.share({title:`${S.name}の予定`,text:`Tabibiで「${S.name}」の予定を見られます（見る専用）`,url});b.disabled=false;return}catch(e){if(e&&e.name==='AbortError'){b.disabled=false;return}}}
-await navigator.clipboard.writeText(url);toast('リンクをコピーしました。LINEなどに貼って送ってください')}
-catch(e){toast('リンクを作れませんでした')}b.disabled=false};
+// iPhoneのSafariは「押した直後」でないと共有・コピーをさせないので、シートを開いたときに先にリンクを作っておく
+let LINK='';
+$('shareTop').onclick=async()=>{LINK='';$('shareBtn').disabled=$('copyBtn').disabled=true;openSheet($('ssheet'),null);
+try{LINK=location.origin+location.pathname+'#t='+(await packTrip())}catch(e){toast('リンクを作れませんでした');return}$('shareBtn').disabled=$('copyBtn').disabled=false;$('shareBtn').focus()};
+$('scancel').onclick=()=>closeSheet($('ssheet'));
+$('ssheet').addEventListener('click',e=>{if(e.target===$('ssheet'))closeSheet($('ssheet'))});$('ssheet').addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet($('ssheet'))});
+$('copyBtn').onclick=()=>{if(!LINK)return;navigator.clipboard.writeText(LINK).then(()=>toast('リンクをコピーしました。LINEなどに貼って送ってください'),()=>toast('コピーできませんでした'))};
+$('shareBtn').onclick=()=>{if(!LINK)return;if(!navigator.share){$('copyBtn').click();return}
+navigator.share({title:`${S.name}の予定`,text:`Tabibiで「${S.name}」の予定を見られます（見る専用）`,url:LINK}).catch(e=>{if(!e||e.name!=='AbortError')$('copyBtn').click()})};
 async function openShared(){const code=location.hash.slice(3);history.replaceState(null,'',location.pathname+location.search);
 let v=null;try{v=cleanShared(await unpackTrip(code))}catch(e){}
 if(!v){toast('リンクを読み込めませんでした');if(NOTRIP)openList(true);else pickStart();return}
