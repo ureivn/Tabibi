@@ -95,9 +95,9 @@ const readTrip=tid=>{try{const v=JSON.parse(localStorage.getItem(TK+tid)||'null'
 const allTrips=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(TK)){const v=readTrip(k.slice(TK.length));if(v)a.push(v)}}}catch(e){}return a};
 function applyTrip(v){S.tid=v.tid;S.name=v.name||'旅行';S.place=typeof v.place==='string'?v.place:'';if(v.date)S.date=v.date;S.plan=Array.isArray(v.plan)?v.plan:[];S.chs=Array.isArray(v.chs)&&v.chs.length?v.chs:CHS_DEF.map(c=>Object.assign({},c));S.items=Array.isArray(v.items)?v.items:[];S.money=Array.isArray(v.money)?v.money:[];S.budget=v.budget!=null?v.budget:null}
 try{let cur=localStorage.getItem('tabibi-cur');
-if(cur===null){cur=LEG;const old=JSON.parse(localStorage.getItem('tabibi-v1')||'null');// 前の版（旅行1つだけ）のデータを最初の旅として引き継ぐ
-if(old&&Array.isArray(old.plan)&&old.plan.length)localStorage.setItem(TK+LEG,JSON.stringify(Object.assign({},old,{tid:LEG,ts:Date.now()})));
-else localStorage.setItem(TK+LEG,JSON.stringify(tripData()));localStorage.setItem('tabibi-cur',cur)}
+if(cur===null){cur='';const old=JSON.parse(localStorage.getItem('tabibi-v1')||'null');// 前の版（旅行1つだけ）のデータを最初の旅として引き継ぐ。はじめての人は空の一覧から
+if(old&&Array.isArray(old.plan)&&old.plan.length){cur=LEG;localStorage.setItem(TK+LEG,JSON.stringify(Object.assign({},old,{tid:LEG,ts:Date.now()})))}
+localStorage.setItem('tabibi-cur',cur)}
 const v=readTrip(cur);if(v)applyTrip(v);else{const a=allTrips();if(a.length){applyTrip(a[0]);localStorage.setItem('tabibi-cur',a[0].tid)}else NOTRIP=true}}catch(e){}
 let PEND=null,saveTm=0;
 const saveLocal=()=>{if(NOTRIP)return;try{localStorage.setItem(TK+S.tid,JSON.stringify(tripData()))}catch(e){}};
@@ -535,7 +535,7 @@ const dlab=ds=>{const d=new Date(ds+'T12:00:00+09:00');return `${d.getMonth()+1}
 function drawList(){const t=todayJ(),a=allTrips().map(x=>x.tid===S.tid&&!NOTRIP?tripData():x);
 const up=a.filter(x=>x.date>=t).sort((p,q)=>p.date.localeCompare(q.date)),past=a.filter(x=>x.date<t).sort((p,q)=>q.date.localeCompare(p.date));
 $('tlUp').innerHTML=up.map(x=>{const dd=dayDiff(x.date,t),it=x.items||[],dn=it.filter(i=>i.done).length;
-return `<li><button type="button" class="tk" data-trip="${esc(x.tid)}"${x.tid===S.tid&&!NOTRIP?' aria-current="true"':''}><span class="tkd"><b>${dlab(x.date)}</b><i>${dd===0?'今日':dd===1?'あした':'あと'+dd+'日'}</i></span><span class="tkm"><b>${esc(x.name)}</b><small>持ち物 ${dn}/${it.length}・予定 ${(x.plan||[]).length}件</small></span></button></li>`}).join('')||'<li class="empty">これからの旅はまだありません<br>右下の「＋ 新しい旅」から作れます</li>';
+return `<li><button type="button" class="tk" data-trip="${esc(x.tid)}"${x.tid===S.tid&&!NOTRIP?' aria-current="true"':''}><span class="tkd"><b>${dlab(x.date)}</b><i>${dd===0?'今日':dd===1?'あした':'あと'+dd+'日'}</i></span><span class="tkm"><b>${esc(x.name)}</b><small>持ち物 ${dn}/${it.length}・予定 ${(x.plan||[]).length}件</small></span></button></li>`}).join('')||(NOTRIP&&!past.length?'<li class="empty"><b>◇</b>まだ旅はありません<br>右下の「＋ 新しい旅」から作れます</li>':'<li class="empty">これからの旅はまだありません</li>');
 $('tlPast').innerHTML=past.map(x=>{const ms=ALLMEM.filter(m=>(m.trip||LEG)===x.tid).sort((p,q)=>(p.ts||0)-(q.ts||0)),cv=ms.find(m=>m.kind==='image')||ms[0],u=cv?TabiStore.url(cv.asset):'';
 const img=u?(cv.kind==='video'?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${u}" alt="" loading="lazy">`):'<span class="mmph">◇</span>';
 return `<li><button type="button" class="mm" data-trip="${esc(x.tid)}"><span class="mmi">${img}</span><span class="mmt"><b>${esc(x.name)}</b><small>${dlab(x.date)}・記録 ${ms.length}件</small></span></button></li>`}).join('')||'<li class="empty">終わった旅はここに並びます</li>'}
