@@ -211,6 +211,33 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 .mmt b{font-size:18px}.mmt small{font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
 .tlnew{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:29;min-height:52px;border-radius:999px;border:0;background:#1d2b33;color:#fff;font:inherit;font-weight:700;font-size:16px;padding:0 22px;box-shadow:0 8px 20px #0c263040;cursor:pointer}
 .tlist[hidden],.tlist[hidden] .tlnew{display:none}
+.dayh{list-style:none;font-weight:700;font-size:18px;margin:22px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.dayh small{font-size:13px;color:var(--sub);margin-left:6px}
+.tlempty{list-style:none;margin:4px 0 10px}
+.tlempty button{width:100%;min-height:48px;border:1.5px dashed var(--line);border-radius:12px;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--sub);cursor:pointer}
+#pchd[hidden]{display:none}
+.wiz .sbox{min-height:min(560px,88dvh);display:flex;flex-direction:column}
+.wiz form{display:flex;flex-direction:column;flex:1}
+.wzbar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.wzbar i{display:block;height:100%;width:0;background:#00b4d8;border-radius:999px;transition:width .25s}
+.wzn{margin:8px 0 0;font-size:13px;font-weight:700;color:var(--sub)}
+.wiz section{display:grid;gap:12px;align-content:start}
+.wiz section[hidden]{display:none}
+.wiz h3{font-size:24px;margin:6px 0 4px;line-height:1.3}
+.wiz input{font-size:17px}
+.wzlen{margin:0;font-size:22px;font-weight:700;color:#ff6f59}
+.wzchips{display:flex;flex-wrap:wrap;gap:8px}
+.wzchips button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer}
+.wzchips button[aria-pressed=true]{background:#1d2b33;border-color:#1d2b33;color:#fff}
+.wzsum{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.wzsum li{display:grid;grid-template-columns:5.5em 1fr;gap:8px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px}
+.wzsum li b{color:var(--sub);font-size:13px}
+.wzsum li.skip span{color:var(--sub)}
+.wzerr{color:#c2412d;font-weight:700;font-size:14px;min-height:1.2em;margin:8px 0 0}
+.wznav{display:grid;grid-template-columns:auto 1fr 1.4fr;gap:8px;margin-top:auto;padding-top:12px}
+.wznav button{min-height:52px;border-radius:14px;font:inherit;font-weight:700;font-size:16px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;padding:0 14px}
+.wznav button:last-child{background:#1d2b33;border-color:#1d2b33;color:#fff}
+.wznav button[hidden]{visibility:hidden;display:block}
 .prog{margin:6px 0 0;font-size:14px;font-weight:700}
 .prog i{font-style:normal;color:#c2412d}
 .tl .chx{display:block;margin:12px 0 4px}
@@ -434,7 +461,7 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 <form id="pform" data-k="st">
 <div class="seg" role="radiogroup" aria-label="種類"><label><input type="radio" name="pk" value="st" checked><span>地点</span></label><label><input type="radio" name="pk" value="mv"><span>移動</span></label><label><input type="radio" name="pk" value="ev"><span>予定</span></label></div>
 <details class="more" id="chmore"><summary>章を変える</summary><label class="fl">章<select id="pch"></select></label></details>
-<div class="row2" id="pnewch" hidden><input id="pchn" placeholder="新しい章の名前" aria-label="新しい章の名前"><select id="pchp" aria-label="章の色"><option value="pre">出発前（コーラル）</option><option value="go">行き（水色）</option><option value="here" selected>現地（黄色）</option><option value="home">帰り（ネイビー）</option></select></div>
+<div class="row2" id="pnewch" hidden><input id="pchn" placeholder="新しい章の名前" aria-label="新しい章の名前"><select id="pchd" aria-label="何日目" hidden></select><select id="pchp" aria-label="章の色"><option value="pre">出発前（コーラル）</option><option value="go">行き（水色）</option><option value="here" selected>現地（黄色）</option><option value="home">帰り（ネイビー）</option></select></div>
 <div data-for="st"><label class="fl">時刻<input type="text" inputmode="numeric" placeholder="例：6:30" id="pt"></label><label class="fl">名前<input id="pb" placeholder="例：家を出る、新大阪"></label><details class="more"><summary>くわしく（期限の言い方）</summary><label class="fl">期限の言い方<input id="pu" placeholder="例：までに出発"></label></details></div>
 <div data-for="mv"><label class="fl">便名・路線<input id="pn" placeholder="例：のぞみ号 新大阪行"></label><div class="row2"><label class="fl">出発<input type="text" inputmode="numeric" placeholder="例：22:57" id="pmf"></label><label class="fl">到着<input type="text" inputmode="numeric" placeholder="例：22:57" id="pmto"></label></div><label class="fl">のりば・座席<input id="ppl" placeholder="例：23番線、7号車 10番C席"></label><details class="more"><summary>くわしく（乗り物・到着地）</summary><label class="fl">乗り物<select id="ptag"><option>電車</option><option>新幹線</option><option>地下鉄</option><option>バス</option><option>徒歩</option><option>飛行機</option><option>その他</option></select></label><label class="fl">到着地<input id="pdest" placeholder="例：新大阪"></label></details></div>
 <div data-for="ev"><label class="fl">名前<input id="peb" placeholder="例：ライブ"></label><div class="row2"><label class="fl">開始<input type="text" inputmode="numeric" placeholder="例：22:57" id="pef"></label><label class="fl">終了<input type="text" inputmode="numeric" placeholder="例：22:57" id="peto"></label></div><label class="fl">一緒の人（任意）<input id="pwho" placeholder="例：友だち"></label></div>
@@ -445,8 +472,8 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 </form></div></div>
 <div class="sheet" id="tsheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="tsT">
 <h3 id="tsT">旅行の設定</h3>
-<form id="tform"><label class="fl">旅行の名前<input id="tname" placeholder="例：東京、名古屋"></label><label class="fl">日付<input type="date" id="tdate"></label><label class="fl">天気を見る場所<input id="tplace" placeholder="例：東京、名古屋（空なら旅行の名前）"></label>
-<p class="note">日付を変えると、すべての予定がその日の予定になります。</p>
+<form id="tform"><label class="fl">旅行の名前<input id="tname" placeholder="例：東京、名古屋"></label><div class="row2"><label class="fl">出発の日<input type="date" id="tdate"></label><label class="fl">帰る日<input type="date" id="tend"></label></div><label class="fl">天気を見る場所<input id="tplace" placeholder="例：東京、名古屋（空なら旅行の名前）"></label>
+<p class="note">日付を変えると、予定はそのまま新しい日付にずれます。帰る日を早めると、あふれた日の予定は最後の日に入ります。</p>
 <div class="sbtn"><button type="button" id="tcancel">やめる</button><button>保存</button></div></form>
 <section class="bkup"><h4 style="margin:0 0 6px;font-size:15px">バックアップ</h4><p class="note" style="margin:0 0 8px">予定・持ち物・お金をファイルに書き出せます。機種変更のときや、念のための控えに。写真と動画は入りません。</p>
 <div class="sbtn"><button type="button" id="bkOut">書き出す</button><button type="button" id="bkIn">読み込む</button></div><input type="file" id="bkFile" accept="application/json,.json"><p class="note" style="margin:10px 0 0">天気のデータ：Open-Meteo.com（CC BY 4.0）</p></section>
@@ -472,12 +499,36 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 <h3 class="tlh">次の旅</h3><ul class="tlup" id="tlUp"></ul>
 <h3 class="tlh">思い出</h3><ul class="tlpast" id="tlPast"></ul></div>
 <button type="button" class="tlnew" id="tlNew">＋ 新しい旅</button></section>
-<div class="sheet" id="nsheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="nsT">
-<h3 id="nsT">新しい旅</h3>
-<form id="nform"><label class="fl">旅行の名前<input id="nname" required placeholder="例：名古屋"></label><label class="fl">日付<input type="date" id="ndate" required></label><label class="fl">天気を見る場所<input id="nplace" placeholder="空なら旅行の名前"></label>
-<label class="fl">持ち物<select id="ncopy"></select></label>
-<p class="note">コピーした持ち物は、チェックが外れた状態で入ります。</p>
-<div class="sbtn"><button type="button" id="ncancel">やめる</button><button>作る</button></div></form></div></div>
+<div class="sheet wiz" id="wiz" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="wzT">
+<div class="wzbar" aria-hidden="true"><i id="wzbar"></i></div><p class="wzn" id="wzn" aria-live="polite">1 / 4</p>
+<form id="wzf" novalidate>
+<section data-step="0"><h3 id="wzT">どこへ行く？</h3>
+<label class="fl">行き先<input id="wzName" autocomplete="off" placeholder="例：ディズニー"></label>
+<label class="fl">一緒に行く人（任意）<input id="wzWho" autocomplete="off" placeholder="例：友だち"></label></section>
+<section data-step="1" hidden><h3>いつから、いつまで？</h3>
+<div class="row2"><label class="fl">出発の日<input type="date" id="wzS"></label><label class="fl">帰る日<input type="date" id="wzE"></label></div>
+<p class="wzlen" id="wzLen">日帰り</p></section>
+<section data-step="2" hidden><h3>行きはどうやって行く？</h3>
+<div class="wzchips" data-chips="go" role="group" aria-label="乗り物"></div>
+<label class="fl">便名・路線（任意）<input id="wzGoN" autocomplete="off" placeholder="例：のぞみ号"></label>
+<div class="row2"><label class="fl">出る時刻<input id="wzGoF" inputmode="decimal" autocomplete="off" placeholder="例：7:30"></label><label class="fl">着く時刻<input id="wzGoT" inputmode="decimal" autocomplete="off" placeholder="例：10:40"></label></div>
+<label class="fl">どこに着く？<input id="wzGoD" autocomplete="off" placeholder="例：舞浜駅"></label></section>
+<section data-step="3" hidden><h3>泊まるところは？</h3>
+<label class="fl">ホテルの名前<input id="wzHotel" autocomplete="off" placeholder="例：〇〇ホテル"></label>
+<label class="fl">チェックイン（任意）<input id="wzIn" inputmode="decimal" autocomplete="off" placeholder="例：15:00"></label>
+<p class="note">予約番号やお名前は入れないでください。</p></section>
+<section data-step="4" hidden><h3>帰りはどうやって帰る？</h3>
+<div class="wzchips" data-chips="ret" role="group" aria-label="乗り物"></div>
+<label class="fl">便名・路線（任意）<input id="wzRetN" autocomplete="off" placeholder="例：のぞみ号"></label>
+<div class="row2"><label class="fl">出る時刻<input id="wzRetF" inputmode="decimal" autocomplete="off" placeholder="例：18:30"></label><label class="fl">着く時刻<input id="wzRetT" inputmode="decimal" autocomplete="off" placeholder="例：21:00"></label></div>
+<label class="fl">どこに着く？<input id="wzRetD" autocomplete="off" placeholder="例：新大阪"></label></section>
+<section data-step="5" hidden><h3>この内容で作る？</h3>
+<ul class="wzsum" id="wzSum"></ul>
+<label class="fl">持ち物<select id="wzCopy"></select></label>
+<p class="note">スキップしたところは、あとでタイムラインから足せます。</p></section>
+<p class="wzerr" id="wzErr" role="alert"></p>
+<div class="wznav"><button type="button" id="wzBack">やめる</button><button type="button" id="wzSkip">スキップ</button><button id="wzNext">次へ</button></div>
+</form></div></div>
 <button class="topbar" id="topbar" type="button" hidden aria-label="いまのカードに戻る"><span id="topt"></span><b>↑ いまに戻る</b></button>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastT"></span><button id="toastU" type="button" hidden>元に戻す</button></div>
 <div class="modal" id="modal" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="mdT" aria-describedby="mdB"><h3 id="mdT"></h3><p id="mdB"></p><div class="sbtn" id="mdBtns"></div></div></div>
