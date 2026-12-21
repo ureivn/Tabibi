@@ -72,12 +72,12 @@ if(r.to)out.push({end:r.to,k:'予定中',ttl:r.b,big:hh(r.to),u:'まで',det:r.p
 out.sort((a,b)=>a.end.localeCompare(b.end));
 const ded=[];for(const e of out){const l=ded[ded.length-1];if(l&&l.end===e.end){const [keep,drop]=PR[e.k]>PR[l.k]?[e,l]:[l,e];if(keep.k==='予定中'&&drop.k==='次に乗る')keep.det=`そのあと ${drop.big}発 ${drop.ttl}`+(drop.plat?`（${drop.plat}）`:'');ded[ded.length-1]=keep}else ded.push(e)}
 const todo=P.filter(r=>!tOf(r)).length,lastPh=P.length?(P[P.length-1].ph||chPh(P[P.length-1].ch)):'home';
-ded.push({end:null,k:todo?'まだ決まっていない予定':'おつかれさま',ttl:todo?`未定の予定が${todo}つあります`:'予定はすべて終わりました',big:'',u:'',det:'',at:[],ph:lastPh});
+if(!P.length)ded.push({end:null,k:'これから',ttl:'まだ予定がありません',big:'',u:'',det:'タイムラインの「追加」や「メモから作る」で入れられます',at:[],ph:'pre'});else ded.push({end:null,k:todo?'まだ決まっていない予定':'おつかれさま',ttl:todo?`未定の予定が${todo}つあります`:'予定はすべて終わりました',big:'',u:'',det:'',at:[],ph:lastPh});
 PH=ded}
 function buildSCN(){SCN=S.plan.filter(r=>r.id).map(r=>[r.id,(r.k==='mv'?r.n:r.b)+(tOf(r)?' '+hh(tOf(r)):''),tOf(r)||''])}
 function recompute(){$('htitle').textContent=`${S.name} ${dlabel()}`;sortPlan();buildPH();buildSCN();
 {const keep=$('rvscn').value;$('rvscn').innerHTML=sceneOpts(keep||'day',true);$('rvlabel').hidden=$('rvscn').value!=='custom'}delete $('mscn').dataset.touched;
-const tim=S.plan.filter(r=>tOf(r));if(tim.length){const a=tim[0],z=tim[tim.length-1];$('hsub').textContent=`${a.k==='mv'?a.n:a.b} ${hh(tOf(a))} → ${z.k==='mv'?(z.dest||z.n):z.b} ${hh(z.k==='mv'?(z.to||z.f):tOf(z))}`}}
+const tim=S.plan.filter(r=>tOf(r));if(tim.length){const a=tim[0],z=tim[tim.length-1];$('hsub').textContent=`${a.k==='mv'?a.n:a.b} ${hh(tOf(a))} → ${z.k==='mv'?(z.dest||z.n):z.b} ${hh(z.k==='mv'?(z.to||z.f):tOf(z))}`}else $('hsub').textContent='まだ予定がありません'}
 
 const MC=[['交通','#00b4d8'],['食事','#ff6f59'],['グッズ','#ed45a1'],['お土産','#f4c430'],['宿','#3782d1'],['その他','#63d6c1']];
 const MONEY0=[
@@ -85,14 +85,25 @@ const MONEY0=[
 {id:'m2',name:'新幹線 帰り（指定席）',cat:'交通',yen:14720,at:'tokyo2'},
 {id:'m3',name:'美術館の前売り券',cat:'その他',yen:1800,at:'mus'}
 ];
-let S={name:'東京（見本）',place:'東京',date:D,plan:PLAN0,chs:CHS0,items:ITEMS0,money:MONEY0,budget:null,demo:false,dm:400,sel:0,rot:0,edit:false};
-try{const v=JSON.parse(localStorage.getItem('tabibi-v1')||'null');if(v&&Array.isArray(v.items))S.items=v.items;if(v&&Array.isArray(v.money))S.money=v.money;if(v&&v.budget!=null)S.budget=v.budget;if(v&&v.date)S.date=v.date;if(v&&v.name)S.name=v.name;if(v&&typeof v.place==='string')S.place=v.place;if(v&&Array.isArray(v.plan)&&v.plan.length){S.plan=v.plan;if(Array.isArray(v.chs))S.chs=v.chs}}catch(e){}
-let PLANDIRTY=false,saveTm=0;
-let STDIRTY=false,STREADY=false,stTm=0;
-const queueState=()=>{STDIRTY=true;clearTimeout(stTm);stTm=setTimeout(()=>{if(MDB&&STREADY)MDB.doc('trip/state').set({items:S.items,money:S.money,budget:S.budget,ts:Date.now()}).then(()=>{STDIRTY=false}).catch(()=>{})},400)};
-const saveLocal=()=>{try{localStorage.setItem('tabibi-v1',JSON.stringify({items:S.items,money:S.money,budget:S.budget,plan:S.plan,chs:S.chs,date:S.date,name:S.name,place:S.place}))}catch(e){}};
-const save=()=>{saveLocal();queueState()};
-const savePlan=()=>{saveLocal();PLANDIRTY=true;clearTimeout(saveTm);saveTm=setTimeout(()=>{if(MDB)MDB.doc('trip/plan').set({items:S.plan,chs:S.chs,date:S.date,name:S.name,place:S.place,ts:Date.now()}).catch(()=>{})},500)};
+const CHS_DEF=[{n:'行き',ph:'go'},{n:'現地',ph:'here'},{n:'帰り',ph:'home'}];
+const TK='tabibi-trip:',LEG='t-legacy';
+let S={tid:LEG,name:'東京（見本）',place:'東京',date:D,plan:PLAN0,chs:CHS0,items:ITEMS0,money:MONEY0,budget:null,demo:false,dm:400,sel:0,rot:0,edit:false};
+let NOTRIP=false;
+// 旅行は1つずつ別々に保存する（この端末の localStorage に控え、IndexedDB にも同じものを置く）
+const tripData=()=>({tid:S.tid,name:S.name,place:S.place||'',date:S.date,chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget,ts:Date.now()});
+const readTrip=tid=>{try{const v=JSON.parse(localStorage.getItem(TK+tid)||'null');return v&&Array.isArray(v.plan)?Object.assign(v,{tid}):null}catch(e){return null}};
+const allTrips=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(TK)){const v=readTrip(k.slice(TK.length));if(v)a.push(v)}}}catch(e){}return a};
+function applyTrip(v){S.tid=v.tid;S.name=v.name||'旅行';S.place=typeof v.place==='string'?v.place:'';if(v.date)S.date=v.date;S.plan=Array.isArray(v.plan)?v.plan:[];S.chs=Array.isArray(v.chs)&&v.chs.length?v.chs:CHS_DEF.map(c=>Object.assign({},c));S.items=Array.isArray(v.items)?v.items:[];S.money=Array.isArray(v.money)?v.money:[];S.budget=v.budget!=null?v.budget:null}
+try{let cur=localStorage.getItem('tabibi-cur');
+if(cur===null){cur=LEG;const old=JSON.parse(localStorage.getItem('tabibi-v1')||'null');// 前の版（旅行1つだけ）のデータを最初の旅として引き継ぐ
+if(old&&Array.isArray(old.plan)&&old.plan.length)localStorage.setItem(TK+LEG,JSON.stringify(Object.assign({},old,{tid:LEG,ts:Date.now()})));
+else localStorage.setItem(TK+LEG,JSON.stringify(tripData()));localStorage.setItem('tabibi-cur',cur)}
+const v=readTrip(cur);if(v)applyTrip(v);else{const a=allTrips();if(a.length){applyTrip(a[0]);localStorage.setItem('tabibi-cur',a[0].tid)}else NOTRIP=true}}catch(e){}
+let PEND=null,saveTm=0;
+const saveLocal=()=>{if(NOTRIP)return;try{localStorage.setItem(TK+S.tid,JSON.stringify(tripData()))}catch(e){}};
+const flush=()=>{clearTimeout(saveTm);if(PEND&&MDB){const p=PEND;PEND=null;MDB.doc('trips/'+p.tid).set(p.data).catch(()=>{})}};
+const save=()=>{if(NOTRIP)return;saveLocal();PEND={tid:S.tid,data:tripData()};clearTimeout(saveTm);saveTm=setTimeout(flush,400)};
+const savePlan=save;
 
 const now=()=>S.demo?new Date(T('00:00').getTime()+S.dm*60000):new Date();
 const left=ms=>{let m=Math.ceil(ms/60000);if(m<=0)return 'まもなく';const d=Math.floor(m/1440);if(d>=1)return `あと ${d}日 ${Math.floor(m%1440/60)}時間`;const h=Math.floor(m/60);m%=60;return h?`あと ${h}時間${m}分`:`あと ${m}分`};
@@ -200,7 +211,7 @@ $('mlist').innerHTML=list.length?'':'<li class="empty" style="display:block"><b>
 }
 const dot0=c=>{const col=(MC.find(x=>x[0]===c)||MC[5])[1];return `<span class="dot" style="background:${col}"></span>`};
 
-let ASSETS=null,MDB=null,MEM=[],delArm=null,EDM=null;
+let ASSETS=null,MDB=null,MEM=[],ALLMEM=[],delArm=null,EDM=null;
 function sceneOpts(sel,withDay){return (withDay?`<option value="day"${sel==='day'?' selected':''}>1日のまとめ（setlogなど）</option>`:'')+SCN.map(([id,l])=>`<option value="${esc(id)}"${id===sel?' selected':''}>場面：${esc(l)}</option>`).join('')+`<option value="custom"${sel==='custom'?' selected':''}>その他（手入力）</option>`}
 const mname=m=>m.scene==='day'?'1日のまとめ':m.scene==='custom'?(m.label||'その他'):(scnName(m.scene)||'場面なし');
 const gkey=m=>m.grp||(m.kind==='image'?['a',m.scene,m.label||'',m.note||'',Math.floor((m.ts||0)/120000)].join('|'):m.id);
@@ -223,9 +234,14 @@ const tm=setTimeout(()=>{if(!MDB)$('rvst').textContent='読み込みに時間が
 try{const st=await window.TabiStore?.ready;ASSETS=st?st.assets:null;MDB=st?st.db:null}catch(e){}
 clearTimeout(tm);
 if(!ASSETS||!MDB){$('rvst').textContent='この端末では写真を保存できません。プライベートブラウズを切ると使えることがあります。';$('rvbtn').disabled=true;return}
-try{MDB.doc('trip/plan').get().then(d=>{if(d&&d.exists&&!PLANDIRTY){const v=d.data();if(Array.isArray(v.items)&&v.items.length){S.plan=v.items.map(x=>Object.assign({},x));if(Array.isArray(v.chs))S.chs=v.chs.map(x=>Object.assign({},x));if(v.date)S.date=v.date;if(v.name)S.name=v.name;if(typeof v.place==='string')S.place=v.place;saveLocal();all()}}}).catch(()=>{})}catch(e){}
-try{MDB.doc('trip/state').get().then(d=>{if(d&&d.exists&&!STDIRTY){const v=d.data();if(Array.isArray(v.items))S.items=v.items.map(x=>Object.assign({},x));if(Array.isArray(v.money))S.money=v.money.map(x=>Object.assign({},x));if('budget' in v)S.budget=v.budget;$('budi').value=S.budget!=null?S.budget:'';saveLocal();all()}STREADY=true;if(STDIRTY)queueState()}).catch(()=>{STREADY=true;if(STDIRTY)queueState()})}catch(e){STREADY=true}
-try{MDB.collection('memories').onSnapshot(q=>{MEM=q.docs.map(d=>Object.assign({id:d.id},d.data()));if(!EDM)drawMem();drawNext()},e=>{$('rvst').textContent='記録を読み込めませんでした'})}catch(e){$('rvst').textContent='記録を読み込めませんでした'}
+try{// 前の版でこの端末のIndexedDBに入れた予定も、最初の旅へ
+if(!readTrip(LEG)){const a=await MDB.doc('trip/plan').get(),b=await MDB.doc('trip/state').get();if(a.exists){const x=a.data(),y=b.exists?b.data():{};
+const v={tid:LEG,name:x.name||'旅行',place:x.place||'',date:x.date||S.date,chs:x.chs,plan:x.items||[],items:y.items||[],money:y.money||[],budget:y.budget??null,ts:Date.now()};
+localStorage.setItem(TK+LEG,JSON.stringify(v));if(NOTRIP||S.tid===LEG){NOTRIP=false;switchTrip(LEG)}}}}catch(e){}
+try{MDB.collection('trips').onSnapshot(q=>{const ids=new Set();q.docs.forEach(d=>{ids.add(d.id);const v=d.data(),loc=readTrip(d.id);
+if(v&&Array.isArray(v.plan)&&(!loc||(v.ts||0)>(loc.ts||0))){try{localStorage.setItem(TK+d.id,JSON.stringify(Object.assign({},v,{tid:d.id})))}catch(e){}if(d.id===S.tid&&!PEND&&!NOTRIP){applyTrip(Object.assign({},v,{tid:d.id}));all()}}});
+allTrips().forEach(t=>{if(!ids.has(t.tid))MDB.doc('trips/'+t.tid).set(t).catch(()=>{})});if(!$('tlist').hidden)drawList()})}catch(e){}
+try{MDB.collection('memories').onSnapshot(q=>{ALLMEM=q.docs.map(d=>Object.assign({id:d.id},d.data()));MEM=ALLMEM.filter(mine);if(!EDM)drawMem();drawNext();if(!$('tlist').hidden)drawList()},e=>{$('rvst').textContent='記録を読み込めませんでした'})}catch(e){$('rvst').textContent='記録を読み込めませんでした'}
 })();
 $('rvf').addEventListener('submit',async e=>{e.preventDefault();
 const fs=[...$('rvfile').files];if(!fs.length){$('rvst').textContent='ファイルを選んでください';return}
@@ -233,7 +249,7 @@ const big=fs.filter(f=>f.size>32*1024*1024),ok=fs.filter(f=>f.size<=32*1024*1024
 const scene=$('rvscn').value,label=scene==='custom'?$('rvlabel').value.trim():'',note=$('rvnote').value.trim(),grp=ok.length>1?'g'+Date.now():'';
 $('rvbtn').disabled=true;let done=0,fail=0;$('rvbar').hidden=!ok.length;$('rvbari').style.width='0';
 for(const f of ok){$('rvst').textContent=`アップロード中… ${done+fail+1}/${ok.length}`;$('rvbari').style.width=((done+fail)/ok.length*100)+'%';
-try{const r=await ASSETS.upload(f);const id='m'+Date.now()+'_'+done;await MDB.doc('memories/'+id).set({asset:r.id,kind:f.type.startsWith('video')?'video':'image',scene,label,note,grp,ts:Date.now()});done++}catch(err){fail++}}
+try{const r=await ASSETS.upload(f);const id='m'+Date.now()+'_'+done;await MDB.doc('memories/'+id).set({trip:S.tid,asset:r.id,kind:f.type.startsWith('video')?'video':'image',scene,label,note,grp,ts:Date.now()});done++}catch(err){fail++}}
 $('rvbari').style.width='100%';setTimeout(()=>{$('rvbar').hidden=true},600);
 $('rvfile').value='';$('rvnote').value='';$('rvlabel').value='';
 $('rvst').textContent='';toast(`${done}件を保存しました`)
@@ -431,7 +447,7 @@ TABS.forEach(a=>a.setAttribute('aria-current',a===cur))};
 TABS.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const h=a.hash;if(h==='#sec-mo')return goPg(1);if(h==='#sec-rv')return goPg(2);if(pgIdx()!==0)goPg(0);const el=h==='#sec-tl'?(document.querySelector('#tl .now')||document.querySelector('#tl li:not(.done):not(.chx):not(.ch)')||document.querySelector(h)):document.querySelector(h);P1.scrollTo({top:h==='#top'?0:el.getBoundingClientRect().top-P1.getBoundingClientRect().top+P1.scrollTop-12,behavior:'smooth'})}));
 DOTS.forEach(b=>b.addEventListener('click',()=>goPg(+b.dataset.pg)));
 addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,[role=listbox],.sheet'))return;if(e.key==='ArrowRight'){goPg(Math.min(2,pgIdx()+1))}if(e.key==='ArrowLeft'){goPg(Math.max(0,pgIdx()-1))}});
-const TB=$('topbar');const tbUpd=()=>{const show=pgIdx()!==0||P1.scrollTop>260;TB.hidden=!show;if(show){const p=PH[CI]||{};$('topt').textContent=`${S.name} ${dlabel()}`+(p.big?`・${p.big}${p.u||''} ${p.ttl||''}`:'')}};
+const TB=$('topbar');const tbUpd=()=>{const show=$('tlist').hidden&&(pgIdx()!==0||P1.scrollTop>260);TB.hidden=!show;if(show){const p=PH[CI]||{};$('topt').textContent=`${S.name} ${dlabel()}`+(p.big?`・${p.big}${p.u||''} ${p.ttl||''}`:'')}};
 TB.onclick=()=>{const sm=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';if(pgIdx()!==0)goPg(0);P1.scrollTo({top:0,behavior:sm});S.peek=null;drawNext();setTimeout(()=>$('next').focus({preventScroll:true}),400)};
 document.querySelectorAll('.pg').forEach(el=>el.addEventListener('scroll',tbUpd,{passive:true}));PG.addEventListener('scroll',tbUpd,{passive:true});
 PG.addEventListener('scroll',spy,{passive:true});P1.addEventListener('scroll',spy,{passive:true});spy();tbUpd();
@@ -498,14 +514,59 @@ if(!plan||plan.some(r=>!['st','mv','ev'].includes(r.k)||!strOK(r.t)||!strOK(r.f)
 plan.forEach(r=>{if(r.link&&!/^https:\/\//.test(String(r.link)))delete r.link;if(r.stops&&!Array.isArray(r.stops))delete r.stops});
 if(money)money.forEach(m=>{m.yen=Math.max(0,Number(m.yen)||0)});
 const nm=typeof d.name==='string'?d.name.slice(0,60):'旅行';
-const ok=await askModal(`「${nm}」を読み込みますか？`,'いまの予定・持ち物・お金は、このファイルの内容に置き換わります。\n写真と動画はそのまま残ります。',[{label:'キャンセル',value:false},{label:'読み込む',value:true}]);if(!ok)return;
+const ok=await askModal(`「${nm}」を読み込みますか？`,'新しい旅として一覧に追加します。\nいまの旅はそのまま残ります。',[{label:'キャンセル',value:false},{label:'追加する',value:true}]);if(!ok)return;flush();const tid=newTid();S.tid=tid;NOTRIP=false;
 S.name=nm;S.place=typeof d.place==='string'?d.place.slice(0,60):'';if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||''))S.date=d.date;
 S.plan=plan;if(chs&&chs.length)S.chs=chs;if(items)S.items=items;if(money)S.money=money;S.budget=typeof d.budget==='number'&&d.budget>=0?d.budget:null;
-$('budi').value=S.budget!=null?S.budget:'';savePlan();save();all();loadWx();closeSheet($('tsheet'));toast('読み込みました')});
+save();closeSheet($('tsheet'));switchTrip(tid);toast('一覧に追加しました')});
 
 // ===== ホーム画面アプリ（オフライン・保存の保護） =====
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 try{navigator.storage?.persist?.()}catch(e){}
 
-start({});drawWx('');loadWx();
+
+// ===== 旅の一覧 =====
+function mine(m){return (m.trip||LEG)===S.tid}
+function newTid(){return 't'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function switchTrip(tid,page){flush();const v=readTrip(tid);if(!v)return;NOTRIP=false;applyTrip(v);try{localStorage.setItem('tabibi-cur',tid)}catch(e){}
+S.peek=null;S.demo=false;S.edit=false;$('demo').checked=false;$('budi').value=S.budget!=null?S.budget:'';EDM=null;MEM=ALLMEM.filter(mine);WXD=null;
+all();drawMem();drawWx('');loadWx();closeList();
+const pg=page!=null?page:(S.date<todayJ()?2:0);setTimeout(()=>{PG.scrollTo({left:pg*PG.clientWidth});P1.scrollTo({top:0})},0)}
+const dlab=ds=>{const d=new Date(ds+'T12:00:00+09:00');return `${d.getMonth()+1}/${d.getDate()}<small>（${WD[d.getDay()]}）</small>`};
+function drawList(){const t=todayJ(),a=allTrips().map(x=>x.tid===S.tid&&!NOTRIP?tripData():x);
+const up=a.filter(x=>x.date>=t).sort((p,q)=>p.date.localeCompare(q.date)),past=a.filter(x=>x.date<t).sort((p,q)=>q.date.localeCompare(p.date));
+$('tlUp').innerHTML=up.map(x=>{const dd=dayDiff(x.date,t),it=x.items||[],dn=it.filter(i=>i.done).length;
+return `<li><button type="button" class="tk" data-trip="${esc(x.tid)}"${x.tid===S.tid&&!NOTRIP?' aria-current="true"':''}><span class="tkd"><b>${dlab(x.date)}</b><i>${dd===0?'今日':dd===1?'あした':'あと'+dd+'日'}</i></span><span class="tkm"><b>${esc(x.name)}</b><small>持ち物 ${dn}/${it.length}・予定 ${(x.plan||[]).length}件</small></span></button></li>`}).join('')||'<li class="empty">これからの旅はまだありません<br>右下の「＋ 新しい旅」から作れます</li>';
+$('tlPast').innerHTML=past.map(x=>{const ms=ALLMEM.filter(m=>(m.trip||LEG)===x.tid).sort((p,q)=>(p.ts||0)-(q.ts||0)),cv=ms.find(m=>m.kind==='image')||ms[0],u=cv?TabiStore.url(cv.asset):'';
+const img=u?(cv.kind==='video'?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${u}" alt="" loading="lazy">`):'<span class="mmph">◇</span>';
+return `<li><button type="button" class="mm" data-trip="${esc(x.tid)}"><span class="mmi">${img}</span><span class="mmt"><b>${esc(x.name)}</b><small>${dlab(x.date)}・記録 ${ms.length}件</small></span></button></li>`}).join('')||'<li class="empty">終わった旅はここに並びます</li>'}
+function openList(force){drawList();$('tlBack').hidden=!!force||NOTRIP;$('tlBackT').textContent=S.name+' にもどる';$('tlist').hidden=false;TB.hidden=true;$('tlist').scrollTop=0;setTimeout(()=>$('tlT').focus({preventScroll:true}),30)}
+function closeList(){$('tlist').hidden=true;tbUpd()}
+function pickStart(){const t=todayJ();if(S.date===t)return;const td=allTrips().find(x=>x.date===t);if(td)return switchTrip(td.tid,0);openList()}
+$('listBtn').onclick=()=>{flush();openList()};
+$('tlBack').onclick=()=>{closeList();$('listBtn').focus()};
+$('tlist').addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(b)switchTrip(b.dataset.trip)});
+$('tlist').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tlBack').hidden)$('tlBack').click()});
+$('tlNew').onclick=()=>{const a=allTrips().sort((p,q)=>q.date.localeCompare(p.date));
+$('ncopy').innerHTML='<option value="">持ち物をコピーしない</option>'+a.map((x,i)=>`<option value="${esc(x.tid)}"${i===0?' selected':''}>「${esc(x.name)}」からコピー（${(x.items||[]).length}個）</option>`).join('');
+$('nname').value='';$('nplace').value='';$('ndate').value=todayJ();openSheet($('nsheet'),$('nname'))};
+$('ncancel').onclick=()=>closeSheet($('nsheet'));
+$('nsheet').addEventListener('click',e=>{if(e.target===$('nsheet'))closeSheet($('nsheet'))});
+$('nsheet').addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet($('nsheet'))});
+$('nform').addEventListener('submit',e=>{e.preventDefault();const name=$('nname').value.trim()||'旅行',date=$('ndate').value||todayJ(),src=$('ncopy').value?readTrip($('ncopy').value):null;
+// 持ち物の「どの場面で使うか」は前の旅の予定を指しているので外す
+const items=src?(src.items||[]).map((i,k)=>({id:'c'+k+'_'+Date.now().toString(36),name:i.name,cat:i.cat,must:!!i.must})):[];
+flush();const tid=newTid(),v={tid,name,place:$('nplace').value.trim(),date,chs:CHS_DEF.map(c=>Object.assign({},c)),plan:[],items,money:[],budget:null,ts:Date.now()};
+try{localStorage.setItem(TK+tid,JSON.stringify(v))}catch(err){toast('保存できませんでした');return}
+if(MDB)MDB.doc('trips/'+tid).set(v).catch(()=>{});closeSheet($('nsheet'));switchTrip(tid,0);toast(`「${name}」を作りました`)});
+$('tdel').onclick=async()=>{const ms=MEM.slice();
+if(!await confirmModal(`「${S.name}」を削除しますか？`,`予定・持ち物・お金${ms.length?`と、この旅の写真・動画（${ms.length}件）`:''}がすべて消えます。元に戻せません。\nスマホに入っている元の写真は消えません。`,'旅を削除'))return;
+const tid=S.tid;if(PEND&&PEND.tid===tid){clearTimeout(saveTm);PEND=null}
+try{localStorage.removeItem(TK+tid)}catch(e){}
+try{if(MDB){await MDB.doc('trips/'+tid).delete();for(const m of ms){await MDB.doc('memories/'+m.id).delete();if(ASSETS)await ASSETS.delete(m.asset)}}}catch(e){}
+closeSheet($('tsheet'));const rest=allTrips();
+if(rest.length){const t=todayJ(),nx=rest.filter(x=>x.date>=t).sort((p,q)=>p.date.localeCompare(q.date))[0]||rest.sort((p,q)=>q.date.localeCompare(p.date))[0];applyTrip(nx);try{localStorage.setItem('tabibi-cur',nx.tid)}catch(e){}MEM=ALLMEM.filter(mine);all();drawMem();openList()}
+else{NOTRIP=true;try{localStorage.setItem('tabibi-cur','')}catch(e){}openList(true)}
+toast('旅を削除しました')};
+
+start({});if(NOTRIP)openList(true);else{drawWx('');loadWx();pickStart()}
 }

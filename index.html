@@ -182,9 +182,35 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 .wxbar b{color:var(--ink)}
 .wxbar button{min-height:36px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13px;padding:0 12px;cursor:pointer}
 .wxbar button:disabled{opacity:.5}
-.bk{margin-top:16px;padding-top:12px;border-top:1.5px solid var(--line)}
-.bk .sbtn{justify-content:flex-start}
-.bk input[type=file]{display:none}
+.bkup{margin-top:16px;padding-top:12px;border-top:1.5px solid var(--line)}
+.bkup .sbtn{justify-content:flex-start}
+.bkup input[type=file]{display:none}
+.lbtn{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--sub);padding:0;min-height:40px;cursor:pointer;flex-basis:100%;text-align:left}
+.tdel{border:0;background:none;font:inherit;font-weight:700;font-size:14px;color:#c2412d;min-height:44px;padding:0;cursor:pointer}
+.tlist{position:fixed;inset:0;z-index:28;background:#fff;overflow:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top,0px)) 18px calc(96px + env(safe-area-inset-bottom,0px))}
+.tlin{max-width:560px;margin:0 auto}
+.tlhd{display:flex;flex-direction:column;align-items:flex-start}
+.tlhd h2{font-size:26px;margin:2px 0 6px}
+.tlhd h2:focus{outline:none}
+.tlhd .lbtn[hidden]{display:none}
+.tlh{font-size:15px;color:var(--sub);margin:18px 0 8px}
+.tlup,.tlpast{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.tk{display:flex;width:100%;border:0;padding:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;filter:drop-shadow(0 4px 10px #0c26301f)}
+.tk>span{background:#fff;min-height:88px;display:flex;flex-direction:column;justify-content:center}
+.tkd{background:#ff6f59!important;color:#fff;width:92px;flex:none;align-items:center;border-radius:16px 0 0 16px;border-right:2px dashed #ffffffcc;padding:10px 6px}
+.tkd b{font-size:20px;line-height:1.1}.tkd b small{font-size:11px}
+.tkd i{font-style:normal;font-size:12px;font-weight:700;background:#ffffff33;border-radius:999px;padding:2px 8px;margin-top:6px}
+.tkm{flex:1;border-radius:0 16px 16px 0;padding:12px 16px;gap:4px;border:1.5px solid var(--line);border-left:0}
+.tkm b{font-size:20px;line-height:1.25}.tkm small{font-size:13px;color:var(--sub);font-weight:700}
+.tk[aria-current=true] .tkm{border-color:#00b4d8}
+.mm{display:block;width:100%;border:1.5px solid var(--line);border-radius:18px;overflow:hidden;padding:0;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.mmi{display:block;aspect-ratio:16/9;background:linear-gradient(160deg,#1d2b33,#3b3f6b 55%,#ff8a5c);position:relative}
+.mmi img,.mmi video{width:100%;height:100%;object-fit:cover;display:block}
+.mmph{position:absolute;inset:0;display:grid;place-items:center;color:#ffffff99;font-size:34px}
+.mmt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 14px 12px}
+.mmt b{font-size:18px}.mmt small{font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
+.tlnew{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:29;min-height:52px;border-radius:999px;border:0;background:#1d2b33;color:#fff;font:inherit;font-weight:700;font-size:16px;padding:0 22px;box-shadow:0 8px 20px #0c263040;cursor:pointer}
+.tlist[hidden],.tlist[hidden] .tlnew{display:none}
 .prog{margin:6px 0 0;font-size:14px;font-weight:700}
 .prog i{font-style:normal;color:#c2412d}
 .tl .chx{display:block;margin:12px 0 4px}
@@ -194,7 +220,7 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 .mline{margin:12px auto 0;max-width:440px}
 .then b,.mline b{color:var(--ink)}
 </style>
-<header id="top"><h1><button id="tripBtn" class="tripb" aria-label="旅行の名前と日付を変える"><span id="htitle"></span> <small>✎</small></button></h1><p id="hsub"></p><div class="wxbar" id="wx" aria-live="polite"></div></header>
+<header id="top"><button type="button" id="listBtn" class="lbtn">‹ 旅の一覧</button><h1><button id="tripBtn" class="tripb" aria-label="旅行の名前と日付を変える"><span id="htitle"></span> <small>✎</small></button></h1><p id="hsub"></p><div class="wxbar" id="wx" aria-live="polite"></div></header>
 <div class="prev" id="prev" hidden><span id="prevt"></span><button id="prevBack">いまに戻る</button></div>
 <div class="wallet" id="wallet"><button class="bk bk2" id="bk2" hidden></button><button class="bk bk1" id="bk1" hidden></button>
 <div class="flip" id="next" role="button" tabindex="0" aria-label="次の移動カード（タップで裏返す、下にスワイプで次の予定）" aria-live="polite"><div class="fc"><div class="face f1" id="f1"></div><div class="face f2" id="f2"></div></div><div class="hit" aria-hidden="true"></div></div></div>
@@ -422,8 +448,9 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 <form id="tform"><label class="fl">旅行の名前<input id="tname" placeholder="例：東京、名古屋"></label><label class="fl">日付<input type="date" id="tdate"></label><label class="fl">天気を見る場所<input id="tplace" placeholder="例：東京、名古屋（空なら旅行の名前）"></label>
 <p class="note">日付を変えると、すべての予定がその日の予定になります。</p>
 <div class="sbtn"><button type="button" id="tcancel">やめる</button><button>保存</button></div></form>
-<section class="bk"><h4 style="margin:0 0 6px;font-size:15px">バックアップ</h4><p class="note" style="margin:0 0 8px">予定・持ち物・お金をファイルに書き出せます。機種変更のときや、念のための控えに。写真と動画は入りません。</p>
+<section class="bkup"><h4 style="margin:0 0 6px;font-size:15px">バックアップ</h4><p class="note" style="margin:0 0 8px">予定・持ち物・お金をファイルに書き出せます。機種変更のときや、念のための控えに。写真と動画は入りません。</p>
 <div class="sbtn"><button type="button" id="bkOut">書き出す</button><button type="button" id="bkIn">読み込む</button></div><input type="file" id="bkFile" accept="application/json,.json"><p class="note" style="margin:10px 0 0">天気のデータ：Open-Meteo.com（CC BY 4.0）</p></section>
+<section class="bkup"><button type="button" id="tdel" class="tdel">この旅を削除</button></section>
 <section class="demo"><h4 style="margin:0 0 6px;font-size:15px">プレビュー</h4><p class="note" style="margin:0 0 8px">時刻を動かして、当日のカードの変わり方を確かめられます。人に見せるときや、予定を入れたあとの確認に。</p>
 <label><input type="checkbox" id="demo">時刻を動かして試す</label>
 <input type="range" id="dm" min="360" max="1560" step="1" value="400" aria-label="試す時刻">
@@ -440,6 +467,17 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 <ul id="pprev" class="pprev"></ul>
 <div class="sbtn"><button type="button" id="pcancel2">やめる</button><button type="button" id="preplace" hidden>置き換える</button><button type="button" id="pappend" hidden>追加する</button></div>
 </div></div>
+<section class="tlist" id="tlist" hidden aria-labelledby="tlT">
+<div class="tlin"><div class="tlhd"><button type="button" id="tlBack" class="lbtn">‹ <span id="tlBackT">もどる</span></button><h2 id="tlT" tabindex="-1">旅の一覧</h2></div>
+<h3 class="tlh">次の旅</h3><ul class="tlup" id="tlUp"></ul>
+<h3 class="tlh">思い出</h3><ul class="tlpast" id="tlPast"></ul></div>
+<button type="button" class="tlnew" id="tlNew">＋ 新しい旅</button></section>
+<div class="sheet" id="nsheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="nsT">
+<h3 id="nsT">新しい旅</h3>
+<form id="nform"><label class="fl">旅行の名前<input id="nname" required placeholder="例：名古屋"></label><label class="fl">日付<input type="date" id="ndate" required></label><label class="fl">天気を見る場所<input id="nplace" placeholder="空なら旅行の名前"></label>
+<label class="fl">持ち物<select id="ncopy"></select></label>
+<p class="note">コピーした持ち物は、チェックが外れた状態で入ります。</p>
+<div class="sbtn"><button type="button" id="ncancel">やめる</button><button>作る</button></div></form></div></div>
 <button class="topbar" id="topbar" type="button" hidden aria-label="いまのカードに戻る"><span id="topt"></span><b>↑ いまに戻る</b></button>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastT"></span><button id="toastU" type="button" hidden>元に戻す</button></div>
 <div class="modal" id="modal" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="mdT" aria-describedby="mdB"><h3 id="mdT"></h3><p id="mdB"></p><div class="sbtn" id="mdBtns"></div></div></div>
