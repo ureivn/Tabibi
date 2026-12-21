@@ -301,8 +301,15 @@ const v=(x)=>x||'';setK(r?r.k:'st');
 $('pt').value=v(r&&r.t);$('pb').value=r&&r.k==='st'?v(r.b):'';$('pu').value=v(r&&r.u);
 $('ptag').value=r&&r.k==='mv'&&TAGS.includes(r.tag)?r.tag:'電車';$('pn').value=v(r&&r.n);$('pmf').value=r&&r.k==='mv'?v(r.f):'';$('pmto').value=r&&r.k==='mv'?v(r.to):'';$('pdest').value=v(r&&r.dest);$('ppl').value=v(r&&r.pl);
 $('peb').value=r&&r.k==='ev'?v(r.b):'';$('pef').value=r&&r.k==='ev'?v(r.f):'';$('peto').value=r&&r.k==='ev'?v(r.to):'';$('pwho').value=v(r&&r.who);
-$('pp').value=v(r&&r.p);openSheet($('sheet'),document.querySelector('[name=pk]:checked'))}
+$('pp').value=v(r&&r.p);{const ci=!!(r&&r.k==='st'&&/チェックイン/.test(r.p||''));$('pciL').hidden=!ci;$('ptL').hidden=ci;$('ptT').hidden=true;
+document.querySelectorAll('[data-chips=pci] [data-tag]').forEach(b=>b.setAttribute('aria-pressed',String(ci&&!!r.t&&b.dataset.tag===r.t)));
+if(ci&&r.t&&!['14:00','15:00','16:00'].includes(r.t)){document.querySelector('[data-chips=pci] [data-tag=other]').setAttribute('aria-pressed','true');$('ptT').hidden=false;$('ptT').value=r.t.length===5&&+r.t.slice(0,2)<24?r.t:''}}
+openSheet($('sheet'),document.querySelector('[name=pk]:checked'))}
 document.querySelectorAll('[name=pk]').forEach(r=>r.addEventListener('change',()=>setK(r.value)));
+document.querySelector('[data-chips=pci]').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';
+document.querySelectorAll('[data-chips=pci] [data-tag]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(on));const t=b.dataset.tag;
+$('ptT').hidden=!(on&&t==='other');$('pt').value=on&&/^\d/.test(t)?t:on&&t==='other'?$('ptT').value:'';if(!$('ptT').hidden)$('ptT').focus()});
+$('ptT').addEventListener('input',()=>{$('pt').value=$('ptT').value});
 $('pch').addEventListener('change',()=>{$('pnewch').hidden=$('pch').value!=='__new';if(!$('pnewch').hidden)$('pchn').focus()});
 $('pform').addEventListener('submit',e=>{e.preventDefault();const k=$('pform').dataset.k;
 let ch=$('pch').value;if(ch==='__new'){ch=$('pchn').value.trim();if(!ch){$('perr').textContent='新しい章の名前を入れてください';return}if(!S.chs.find(c=>c.n===ch))S.chs.push({n:ch,ph:$('pchp').value,d:+($('pchd').value||0)})}
@@ -562,7 +569,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.matches||!el.matc
 const d=el.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'').slice(0,4);
 el.value=d.length<=2?d:d.slice(0,d.length-2)+':'+d.slice(-2)});
 const WZTAG=['新幹線','電車','バス','飛行機','車','その他'];let WZS=0;
-document.querySelectorAll('.wzchips').forEach(g=>{if(g.dataset.chips!=='in')g.innerHTML=WZTAG.map(t=>`<button type="button" aria-pressed="false" data-tag="${t}">${t}</button>`).join('');
+document.querySelectorAll('[data-chips=go],[data-chips=ret],[data-chips=in]').forEach(g=>{if(g.dataset.chips!=='in')g.innerHTML=WZTAG.map(t=>`<button type="button" aria-pressed="false" data-tag="${t}">${t}</button>`).join('');
 g.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';g.querySelectorAll('[data-tag]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(on));if(g.dataset.chips==='in'){$('wzIn').hidden=!(on&&b.dataset.tag==='other');if(!$('wzIn').hidden)$('wzIn').focus()}})});
 const wzCheckin=()=>{const t=wzTag('in');return t==='other'?nT($('wzIn').value)||'':/^\d/.test(t)?t:''};
 const wzTag=k=>{const b=document.querySelector(`[data-chips="${k}"] [aria-pressed=true]`);return b?b.dataset.tag:''};
@@ -628,5 +635,21 @@ if(rest.length){const t=todayJ(),nx=rest.filter(x=>x.date>=t).sort((p,q)=>p.date
 else{NOTRIP=true;try{localStorage.setItem('tabibi-cur','')}catch(e){}openList(true)}
 toast('旅を削除しました')};
 
+{const TL=$('tlist'),RMQ=matchMedia('(prefers-reduced-motion:reduce)');let sw=null;
+const busy=()=>!!document.querySelector('.sheet:not([hidden]),.modal:not([hidden])');
+const setX=x=>{TL.style.transform=x==null?'':`translateX(${x}px)`};
+const settle=(open,done)=>{const w=innerWidth;if(RMQ.matches){setX(null);done();return}TL.classList.remove('drag');TL.classList.add('anim');setX(open?0:-w);
+setTimeout(()=>{TL.classList.remove('anim');setX(null);done()},250)};
+addEventListener('touchstart',e=>{if(e.touches.length!==1||busy())return;const t=e.touches[0];
+if(TL.hidden&&!NOTRIP&&t.clientX<22)sw={mode:'open',x:t.clientX,y:t.clientY,dx:0,on:false};
+else if(!TL.hidden&&!$('tlBack').hidden)sw={mode:'close',x:t.clientX,y:t.clientY,dx:0,on:false};else sw=null},{passive:true});
+addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+if(!sw.on){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(Math.abs(dy)>Math.abs(dx)||(sw.mode==='open'?dx<0:dx>0)){sw=null;return}
+sw.on=true;if(sw.mode==='open'){drawList();TL.hidden=false;TB.hidden=true}TL.classList.add('drag')}
+e.preventDefault();sw.dx=dx;const w=innerWidth;setX(sw.mode==='open'?Math.min(0,dx-w):Math.min(0,dx))},{passive:false});
+const end=()=>{if(!sw||!sw.on){sw=null;return}const {mode,dx}=sw,w=innerWidth;sw=null;
+if(mode==='open'){const go=dx>w*0.28;settle(go,()=>{if(go){flush();openList()}else{TL.hidden=true;tbUpd()}})}
+else{const go=-dx>w*0.28;settle(!go,()=>{if(go)closeList()})}};
+addEventListener('touchend',end);addEventListener('touchcancel',end)}
 start({});if(NOTRIP)openList(true);else{drawWx('');loadWx();pickStart()}
 }
