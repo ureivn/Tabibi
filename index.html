@@ -186,6 +186,14 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 .bkup .sbtn{justify-content:flex-start}
 .bkup input[type=file]{display:none}
 .lbtn{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--sub);padding:0;min-height:40px;cursor:pointer;flex-basis:100%;text-align:left}
+.robar{flex-basis:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eef8fb;border:1.5px solid #bfe7f1;border-radius:12px;padding:6px 6px 6px 12px;font-size:13px;font-weight:700;color:#007a94;margin-top:6px}
+.robar[hidden],body:not(.rotmp) #roSave{display:none}
+body.rotmp .tripb small{display:none}
+.robar button{white-space:nowrap;flex:none;min-height:38px;border-radius:999px;border:0;background:#1d2b33;color:#fff;font:inherit;font-size:13px;padding:0 14px;cursor:pointer}
+.rotag{font-style:normal;font-size:11px;font-weight:700;color:#007a94;background:#eef8fb;border-radius:999px;padding:2px 8px;vertical-align:middle}
+body.ro #qadd,body.ro .tln,body.ro .tlact,body.ro .tlempty,body.ro #tform,body.ro .bkup:not(#tdelSec),body.rotmp #tdelSec,body.rotmp #rvf{display:none!important}
+body.ro #tl li[data-edit]>.c::after{content:none}
+body.ro #tl li[data-edit]{cursor:default}
 .tdel{border:0;background:none;font:inherit;font-weight:700;font-size:14px;color:#c2412d;min-height:44px;padding:0;cursor:pointer}
 .tlist{position:fixed;inset:0;z-index:28;background:#fff;overflow:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top,0px)) 18px calc(96px + env(safe-area-inset-bottom,0px))}
 .tlin{max-width:560px;margin:0 auto}
@@ -259,7 +267,7 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 .mline{margin:12px auto 0;max-width:440px}
 .then b,.mline b{color:var(--ink)}
 </style>
-<header id="top"><button type="button" id="listBtn" class="lbtn">‹ 旅の一覧</button><h1><button id="tripBtn" class="tripb" aria-label="旅行の名前と日付を変える"><span id="htitle"></span> <small>✎</small></button></h1><p id="hsub"></p><div class="wxbar" id="wx" aria-live="polite"></div></header>
+<header id="top"><button type="button" id="listBtn" class="lbtn">‹ 旅の一覧</button><h1><button id="tripBtn" class="tripb" aria-label="旅行の名前と日付を変える"><span id="htitle"></span> <small>✎</small></button></h1><p id="hsub"></p><div class="wxbar" id="wx" aria-live="polite"></div><div class="robar" id="robar" hidden><span id="robarT"></span><button type="button" id="roSave">保存する</button></div></header>
 <div class="prev" id="prev" hidden><span id="prevt"></span><button id="prevBack">いまに戻る</button></div>
 <div class="wallet" id="wallet"><button class="bk bk2" id="bk2" hidden></button><button class="bk bk1" id="bk1" hidden></button>
 <div class="flip" id="next" role="button" tabindex="0" aria-label="次の移動カード（タップで裏返す、下にスワイプで次の予定）" aria-live="polite"><div class="fc"><div class="face f1" id="f1"></div><div class="face f2" id="f2"></div></div><div class="hit" aria-hidden="true"></div></div></div>
@@ -487,9 +495,11 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--sub)}
 <form id="tform"><label class="fl">旅行の名前<input id="tname" placeholder="例：東京、名古屋"></label><div class="row2"><label class="fl">出発の日<input type="date" id="tdate"></label><label class="fl">帰る日<input type="date" id="tend"></label></div><label class="fl">天気を見る場所<input id="tplace" placeholder="例：東京、名古屋（空なら旅行の名前）"></label>
 <p class="note">日付を変えると、予定はそのまま新しい日付にずれます。帰る日を早めると、あふれた日の予定は最後の日に入ります。</p>
 <div class="sbtn"><button type="button" id="tcancel">やめる</button><button>保存</button></div></form>
+<section class="bkup shr"><h4 style="margin:0 0 6px;font-size:15px">友達に見せる</h4><p class="note" style="margin:0 0 8px">予定と持ち物を、見る専用のリンクにします。LINEなどで送ってください。お金・写真・チェックは入りません。予定を変えたら、また送り直してください。</p>
+<button type="button" id="shareBtn" class="pbig" style="margin-top:0">見る専用のリンクを送る</button><p class="note" style="margin:8px 0 0">リンクを持っている人は、だれでも予定を見られます。SNSなど人の多い場所には貼らないでください。</p></section>
 <section class="bkup"><h4 style="margin:0 0 6px;font-size:15px">バックアップ</h4><p class="note" style="margin:0 0 8px">予定・持ち物・お金をファイルに書き出せます。機種変更のときや、念のための控えに。写真と動画は入りません。</p>
 <div class="sbtn"><button type="button" id="bkOut">書き出す</button><button type="button" id="bkIn">読み込む</button></div><input type="file" id="bkFile" accept="application/json,.json"><p class="note" style="margin:10px 0 0">天気のデータ：Open-Meteo.com（CC BY 4.0）</p></section>
-<section class="bkup"><button type="button" id="tdel" class="tdel">この旅を削除</button></section>
+<section class="bkup" id="tdelSec"><button type="button" id="tdel" class="tdel">この旅を削除</button></section>
 <section class="demo"><h4 style="margin:0 0 6px;font-size:15px">プレビュー</h4><p class="note" style="margin:0 0 8px">時刻を動かして、当日のカードの変わり方を確かめられます。人に見せるときや、予定を入れたあとの確認に。</p>
 <label><input type="checkbox" id="demo">時刻を動かして試す</label>
 <input type="range" id="dm" min="360" max="1560" step="1" value="400" aria-label="試す時刻">
