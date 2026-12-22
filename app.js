@@ -184,7 +184,7 @@ if(r.k==='st'){out+=`<li class="${cls}"${ed}><span class="t">${r.t?h(r.t):'未�
 if(r.k==='ev'){out+=`<li class="${cls}"${ed}><span class="t">${r.f?h(r.f):'未定'}${r.to?`<small>〜${h(r.to)}</small>`:''}</span><span class="rail"></span><div class="c"><div class="evc"><b>${E(r.b)}</b>${here}${r.p?`<p>${E(r.p)}</p>`:''}${r.who?`<div class="who"><i>友</i>「${E(r.who)}」といっしょ</div>`:''}${chips(r.id)}</div></div></li>`;return}
 const dep=!isWalk(r)&&r.f&&!(pv&&pv.k==='st'&&pv.t===r.f);
 const st=r.stops&&r.stops.length?`<details><summary>停車駅 ${r.stops.length}駅</summary><ul>${r.stops.map(([s,t])=>`<li>${h(t)} ${E(s)}</li>`).join('')}</ul></details>`:'';
-out+=`<li class="${cls} ${isWalk(r)?'walk':'train'}"${ed}><span class="t">${dep?h(r.f)+'<small>発</small>':''}</span><span class="rail"></span><div class="c"><div class="mvc"><span class="mode">${E(r.tag||'移動')}</span>${r.from&&r.dest?`<span class="route">${E(r.from)} → ${E(r.dest)}</span>${r.n?`<span>${E(r.n)}</span>`:''}`:`<b>${E(r.n)}</b>`}${r.pl?`<span class="mplat">${E(r.pl)}</span>`:''}${here}${r.p?`<p>${E(r.p)}</p>`:''}${!r.f?'<p>時刻は未定</p>':''}</div>${st}${chips(r.id)}</div></li>`});
+out+=`<li class="${cls} ${isWalk(r)?'walk':'train'}"${ed}><span class="t">${dep?h(r.f)+'<small>発</small>':''}</span><span class="rail"></span><div class="c"><div class="mvc"><span class="mode">${E(r.tag||'移動')}</span>${r.from&&r.dest?`<span class="route">${E(r.from)} → ${E(r.dest)}</span>${r.n?`<span>${E(r.n)}</span>`:''}`:`<b>${E(r.n)}</b>`}${r.pl?`<span class="mplat">${E(r.pl)}</span>`:''}${here}${r.apl||r.seat?`<div>${r.apl?`<span class="aplat">着 ${E(r.apl)}</span>`:''}${r.seat?`<span class="seat">${E(r.seat)}</span>`:''}</div>`:''}${r.p?`<p>${E(r.p)}</p>`:''}${!r.f?'<p>時刻は未定</p>':''}</div>${st}${chips(r.id)}</div></li>`});
 $('tl').innerHTML=out}
 
 function itemBtn(i){return `<button class="it" data-id="${esc(i.id)}" aria-pressed="${!!i.done}"><span class="ck"></span>${dot(i.cat)}<span class="nm">${esc(i.name)}</span></button>`}
@@ -329,7 +329,7 @@ $('shT').textContent=r?'予定を編集':'予定を追加';$('pdel').hidden=!r;$
 fillCh($('pch'),r?r.ch:curCh(),true);$('pch').dataset.auto=r?'':'1';$('pch').onchange=()=>{$('pch').dataset.auto=''};$('pnewch').hidden=true;$('pchn').value='';
 const v=(x)=>x||'';setK(r?r.k:'st');
 $('pt').value=v(r&&r.t);$('pb').value=r&&r.k==='st'?v(r.b):'';$('pu').value=v(r&&r.u);
-$('ptag').value=r&&r.k==='mv'&&TAGS.includes(r.tag)?r.tag:'電車';$('pn').value=v(r&&r.n);$('pmf').value=r&&r.k==='mv'?v(r.f):'';$('pmto').value=r&&r.k==='mv'?v(r.to):'';$('pdest').value=v(r&&r.dest);$('pfrom').value=v(r&&r.from);$('ppl').value=v(r&&r.pl);
+$('ptag').value=r&&r.k==='mv'&&TAGS.includes(r.tag)?r.tag:'電車';$('pn').value=v(r&&r.n);$('pmf').value=r&&r.k==='mv'?v(r.f):'';$('pmto').value=r&&r.k==='mv'?v(r.to):'';$('pdest').value=v(r&&r.dest);$('pfrom').value=v(r&&r.from);$('papl').value=v(r&&r.apl);$('pseat').value=v(r&&r.seat);$('ppl').value=v(r&&r.pl);
 $('peb').value=r&&r.k==='ev'?v(r.b):'';$('pef').value=r&&r.k==='ev'?v(r.f):'';$('peto').value=r&&r.k==='ev'?v(r.to):'';$('pwho').value=v(r&&r.who);
 $('pp').value=v(r&&r.p);{const ci=!!(r&&r.k==='st'&&/チェックイン/.test(r.p||''));$('pciL').hidden=!ci;$('ptL').hidden=ci;$('ptT').hidden=true;
 document.querySelectorAll('[data-chips=pci] [data-tag]').forEach(b=>b.setAttribute('aria-pressed',String(ci&&!!r.t&&b.dataset.tag===r.t)));
@@ -347,7 +347,7 @@ const old=EDID?S.plan.find(x=>x.id===EDID):null;const base=old&&old.k===k?Object
 let r=Object.assign(base,{k,ch,p:$('pp').value.trim()});
 const bad=['pt','pmf','pmto','pef','peto'].find(i=>$(i).closest('[data-for]').dataset.for===k&&nT($(i).value)===null);if(bad){$('perr').textContent='時刻は「22:57」や「24:02」のように入れてください';return}
 if(k==='st'){const b=$('pb').value.trim();if(!b){$('perr').textContent='名前を入れてください';return}Object.assign(r,{t:nT($('pt').value),b,u:$('pu').value.trim()})}
-if(k==='mv'){const n=$('pn').value.trim();if(!n){$('perr').textContent='便名・路線を入れてください（徒歩なら「駅まで歩く」など）';return}const f=nT($('pmf').value),to=nT($('pmto').value);if(f&&to&&to<f){$('perr').textContent='到着が出発より前になっています';return}Object.assign(r,{tag:old&&old.k==='mv'?$('ptag').value:guessTag(n+' '+$('ptag').value),n,f,to,dest:$('pdest').value.trim(),from:$('pfrom').value.trim(),pl:$('ppl').value.trim()});if(PSTOPS)r.stops=PSTOPS}
+if(k==='mv'){const n=$('pn').value.trim();if(!n){$('perr').textContent='便名・路線を入れてください（徒歩なら「駅まで歩く」など）';return}const f=nT($('pmf').value),to=nT($('pmto').value);if(f&&to&&to<f){$('perr').textContent='到着が出発より前になっています';return}Object.assign(r,{tag:old&&old.k==='mv'?$('ptag').value:guessTag(n+' '+$('ptag').value),n,f,to,dest:$('pdest').value.trim(),from:$('pfrom').value.trim(),pl:$('ppl').value.trim(),apl:$('papl').value.trim(),seat:$('pseat').value.trim()});if(PSTOPS)r.stops=PSTOPS}
 if(k==='ev'){const b=$('peb').value.trim();if(!b){$('perr').textContent='名前を入れてください';return}const f=nT($('pef').value),to=nT($('peto').value);if(f&&to&&to<f){$('perr').textContent='終了が開始より前になっています';return}Object.assign(r,{b,f,to,who:$('pwho').value.trim()})}
 if(old)S.plan[S.plan.indexOf(old)]=r;else if($('pch').dataset.auto==='1'&&tOf(r))r.ch=chFor(tOf(r),dayOfCh(r.ch));S.plan.push(r);if(PEXTRA&&r.k==='mv'){PEXTRA.forEach((l,i)=>S.plan.push(Object.assign({k:'mv',id:'p'+Date.now()+'x'+i,ch:r.ch},l,l.stops&&l.stops.length?{}:{stops:undefined})));PEXTRA=null}
 savePlan();all();snap();closeSheet($('sheet'));toast(old?'保存しました':'予定を追加しました')});
@@ -554,7 +554,7 @@ $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.targ
 if(f.size>2*1024*1024){toast('ファイルが大きすぎます');return}
 let d;try{d=JSON.parse(await f.text())}catch(err){toast('読み込めないファイルです');return}
 if(!d||d.app!=='tabibi'||!Array.isArray(d.plan)){toast('Tabibiのバックアップではありません');return}
-const plan=cleanArr(d.plan,['k','id','ch','t','u','b','p','ph','tag','f','to','n','from','dest','pl','stops','who','addr','link']);
+const plan=cleanArr(d.plan,['k','id','ch','t','u','b','p','ph','tag','f','to','n','from','dest','pl','apl','seat','stops','who','addr','link']);
 const items=cleanArr(d.items,['id','name','cat','must','at','done']),money=cleanArr(d.money,['id','name','cat','yen','at','atl']),chs=cleanArr(d.chs,['n','ph','d']);
 if(!plan||plan.some(r=>!['st','mv','ev'].includes(r.k)||!strOK(r.t)||!strOK(r.f)||!strOK(r.to))){toast('予定の形が正しくありません');return}
 plan.forEach(r=>{if(r.link&&!/^https:\/\//.test(String(r.link)))delete r.link;if(r.stops&&!Array.isArray(r.stops))delete r.stops});
@@ -621,8 +621,7 @@ ev.push({t:rtPad(m[1]+':'+m[2]),k:m[3],st,pl,line:i})})});
 ev.forEach((e,i)=>{if(!e.st&&e.k==='着'&&ev[i+1]&&ev[i+1].k==='発')e.st=ev[i+1].st});return ev}
 function rtName(s){s=s.replace(/\s+/g,'');const tn=s.match(RT_TRAIN);if(tn){const d=s.slice(tn.index+tn[0].length).match(/^[・\s]*([^\s・]+?)行き?$/);return tn[1]+(d?` ${d[1]}行`:'')}return s}
 function rtLeg(o){let {f,to}=o;if(f&&to&&to<f)to=rtAdd24(to);
-const p=[o.seat||'',o.arr&&o.arr.st&&o.arrPl?`${o.arr.st} ${o.arrPl}着`:''].filter(Boolean).join('・');
-return {n:o.n,tag:guessTag(o.n||o.all||''),f,to,from:o.dep?o.dep.st:'',dest:o.arr?o.arr.st:'',pl:o.depPl||'',p,stops:o.stops||[]}}
+return {n:o.n,tag:guessTag(o.n||o.all||''),f,to,from:o.dep?o.dep.st:'',dest:o.arr?o.arr.st:'',pl:o.depPl||'',apl:o.arrPl||'',seat:o.seat||'',p:'',stops:o.stops||[]}}
 function parseRoute(raw){const L=rtLines(raw),ev=rtEvents(L),all=L.join('\n');
 const names=L.map((s,i)=>({s,i})).filter(x=>rtIsName(x.s));
 // 乗り換えあり：電車の名前の行ごとに、その前の「発」とその後の「着」で1本
@@ -646,7 +645,7 @@ return {legs:[rtLeg({n,all,f,to,dep,arr,depPl:pd?pd[1]+'番'+pd[2]:dep?dep.pl:''
 let PSTOPS=null,PEXTRA=null;const WZX={go:null,ret:null};
 const legsText=ls=>ls.map(l=>`${l.n||'移動'} ${l.f?hh(l.f)+'発':''}${l.to?'→'+hh(l.to)+'着':''}`).join('、');
 function rtFill(k,legs){const a=legs[0],z=legs[legs.length-1];
-if(k==='p'){$('pn').value=a.n||$('pn').value;if(a.f)$('pmf').value=a.f;if(a.to)$('pmto').value=a.to;if(a.pl)$('ppl').value=a.pl;if(a.dest)$('pdest').value=a.dest;if(a.from)$('pfrom').value=a.from;if(TAGS.includes(a.tag))$('ptag').value=a.tag;if(a.p&&!$('pp').value.trim())$('pp').value=a.p;
+if(k==='p'){$('pn').value=a.n||$('pn').value;if(a.f)$('pmf').value=a.f;if(a.to)$('pmto').value=a.to;if(a.pl)$('ppl').value=a.pl;if(a.dest)$('pdest').value=a.dest;if(a.from)$('pfrom').value=a.from;if(a.apl)$('papl').value=a.apl;if(a.seat)$('pseat').value=a.seat;if(TAGS.includes(a.tag))$('ptag').value=a.tag;if(a.p&&!$('pp').value.trim())$('pp').value=a.p;
 PSTOPS=a.stops&&a.stops.length?a.stops:PSTOPS;PEXTRA=legs.length>1?legs.slice(1):null;return}
 const P=k==='go'?'wzGo':'wzRet';$(P+'N').value=legs.map(l=>l.n).filter(Boolean).join(' → ');if(a.f)$(P+'F').value=a.f;if(z.to)$(P+'T').value=z.to;if(z.dest)$(P+'D').value=z.dest;
 const tg=legs.some(l=>l.tag==='新幹線')?'新幹線':a.tag;document.querySelectorAll(`[data-chips="${k}"] [data-tag]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tag===tg)));
@@ -736,7 +735,7 @@ const nd=dayDiff(en,s)+1,L=nd-1,chs=[{n:'行き',ph:'go',d:0}];
 if(nd===1)chs.push({n:'現地',ph:'here',d:0});else for(let i=0;i<nd;i++){chs.push({n:`${i+1}日目`,ph:'here',d:i});if(i===0)chs.push({n:'ホテル',ph:'here',d:0})}
 chs.push({n:'帰り',ph:'home',d:L});
 let c=0;const id=()=>'w'+Date.now().toString(36)+(c++),plan=[];
-const mv=(ch,m,dest,x)=>Object.assign({k:'mv',id:id(),ch,tag:m.tag&&m.tag!=='その他'?m.tag:guessTag(m.n||''),n:m.n||(m.tag&&m.tag!=='その他'?m.tag:'移動'),f:m.f,to:m.to,dest},x&&x.pl?{pl:x.pl}:{},x&&x.from?{from:x.from}:{},x&&x.p?{p:x.p}:{},x&&x.stops&&x.stops.length?{stops:x.stops}:{});
+const mv=(ch,m,dest,x)=>Object.assign({k:'mv',id:id(),ch,tag:m.tag&&m.tag!=='その他'?m.tag:guessTag(m.n||''),n:m.n||(m.tag&&m.tag!=='その他'?m.tag:'移動'),f:m.f,to:m.to,dest},x&&x.pl?{pl:x.pl}:{},x&&x.from?{from:x.from}:{},x&&x.apl?{apl:x.apl}:{},x&&x.seat?{seat:x.seat}:{},x&&x.p?{p:x.p}:{},x&&x.stops&&x.stops.length?{stops:x.stops}:{});
 const go=wzMv('go'),ret=wzMv('ret'),ht=$('wzHotel').value.trim();
 const legsOf=(k,P)=>WZX[k]&&WZX[k].legs.length>1&&WZX[k].sig===[$(P+'F').value,$(P+'T').value].join('|')?WZX[k].legs:null;
 const addLegs=(ch,ls)=>ls.forEach(l=>plan.push(Object.assign({k:'mv',id:id(),ch},l,l.stops&&l.stops.length?{}:{stops:undefined})));
@@ -790,7 +789,7 @@ async function unpackTrip(code){const z=new Blob([unb64u(code)]).stream().pipeTh
 return JSON.parse(new TextDecoder().decode(await new Response(z).arrayBuffer()))}
 // 届いた中身はそのまま信じず、決まった項目だけを取り出す
 function cleanShared(d){if(!d||d.a!=='tabibi'||!Array.isArray(d.plan)||typeof d.sid!=='string'||!/^[a-z0-9]{4,40}$/.test(d.sid))return null;
-const plan=cleanArr(d.plan,['k','id','ch','t','u','b','p','ph','tag','f','to','n','from','dest','pl','stops','who','addr','link']),chs=cleanArr(d.chs,['n','ph','d']),items=cleanArr(d.items,['id','name','cat','must','at']);
+const plan=cleanArr(d.plan,['k','id','ch','t','u','b','p','ph','tag','f','to','n','from','dest','pl','apl','seat','stops','who','addr','link']),chs=cleanArr(d.chs,['n','ph','d']),items=cleanArr(d.items,['id','name','cat','must','at']);
 if(!plan||plan.some(r=>!['st','mv','ev'].includes(r.k)||!strOK(r.t)||!strOK(r.f)||!strOK(r.to)))return null;
 plan.forEach(r=>{if(r.link&&!/^https:\/\//.test(String(r.link)))delete r.link;if(r.stops&&!Array.isArray(r.stops))delete r.stops});
 const ok=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||''),date=ok(d.date)?d.date:todayJ();
