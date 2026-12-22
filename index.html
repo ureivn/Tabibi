@@ -228,7 +228,14 @@ body.ro #tl li[data-edit]{cursor:default}
 .tlist[hidden],.tlist[hidden] .tlnew{display:none}
 .dayh{list-style:none;font-weight:700;font-size:18px;margin:22px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
 .dayh small{font-size:13px;color:var(--sub);margin-left:6px}
-.tl>li.tlempty,.tl>li.dayh{display:block}
+.tl>li.tlempty,.tl>li.dayh,.tl>li.phm,.tl>li.chn{display:block}
+.tl>li.ph-pre{box-shadow:inset 3px 0 0 #ff6f59}.tl>li.ph-go{box-shadow:inset 3px 0 0 #00b4d8}.tl>li.ph-here{box-shadow:inset 3px 0 0 #f4c430}.tl>li.ph-home{box-shadow:inset 3px 0 0 #1d2b33}
+.tl>li[class*=ph-]>.t{padding-left:9px}
+.phm{margin:16px 0 8px}.phm span{display:inline-block;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px}
+.phm.ph-go span{background:#e5f7fb;color:#006a80}.phm.ph-here span{background:#fdf3cf;color:#6b5200}.phm.ph-home span{background:#e6eaed;color:#1d2b33}.phm.ph-pre span{background:#ffe9e4;color:#a8341f}
+#qday[hidden]{display:none}
+#qday{flex:none;width:auto;min-width:0;border:2px solid var(--ink);border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:15px;padding:0 8px;color:var(--ink)}
+.chn{margin:10px 0 4px 12px;font-size:13px;font-weight:700;color:var(--sub)}
 .tlempty{list-style:none;margin:4px 0 10px}
 #tl li[data-edit]>.c{position:relative;padding-right:30px}
 #tl li[data-edit]>.c::after{content:'✎'/'';position:absolute;right:4px;top:2px;font-size:15px;line-height:1;color:var(--sub);opacity:.85}
@@ -325,7 +332,7 @@ body.ro #tl li[data-edit]{cursor:default}
 .tl .todo .c b{color:var(--sub)}
 </style>
 <h2 id="sec-tl">タイムライン</h2>
-<form class="qadd" id="qadd"><input id="qin" placeholder="例：20:30 のぞみ号" aria-label="時刻と内容"><button>追加</button></form>
+<form class="qadd" id="qadd"><select id="qday" aria-label="何日目の予定か" hidden></select><input id="qin" placeholder="例：20:30 のぞみ号" aria-label="時刻と内容"><button>追加</button></form>
 <p class="note tln">「時刻＋内容」の1行で追加できます。追加した予定をタップすると、のりばやメモを足せます。</p>
 <div class="tlact"><button id="addPlan" type="button">くわしく入力</button><button id="pasteBtn" type="button">メモから作る</button></div>
 <ol class="tl" id="tl"></ol>
@@ -469,7 +476,7 @@ body.ro #tl li[data-edit]{cursor:default}
 </style>
 <h2 id="sec-rv" class="pg2h">振り返り</h2>
 <section class="rv">
-<p class="note" style="margin-top:0">setlogの1日のまとめ動画や、場面ごとの写真・動画をアップロードできます。写真は何枚でもまとめて選べます（1ファイル32MBまで）。</p>
+<p class="note" style="margin-top:0">setlogの1日のまとめ動画や、場面ごとの写真・動画をアップロードできます。写真は何枚でもまとめて選べます（1ファイル500MBまで。スマホの中に保存されます）。</p>
 <form id="rvf">
 <input id="rvfile" type="file" accept="video/*,image/*" multiple aria-label="動画か写真を選ぶ（複数選べます）">
 <select id="rvscn" aria-label="場面"></select>
