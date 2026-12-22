@@ -290,13 +290,27 @@ const nT=v=>{v=String(v||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charC
 const TAGS=['電車','新幹線','地下鉄','バス','徒歩','飛行機','その他'];
 let EDID=null,delArm2=false,PARSED=null,repArm=false;
 const curCh=()=>{const n=now();const r=S.plan.find(x=>{const e=x.k==='st'?x.t:(x.to||x.f);return e&&T(ab(x,e))>n});return r?r.ch:(S.chs[S.chs.length-1]||{n:'行き'}).n};
+// 時刻から章を決める：その時刻より前にある、いちばん近い予定と同じ章。行きの電車を降りたあとなら、次の「現地」の章
+function chFor(t,d){const cs=S.chs.filter(c=>(c.d||0)===(d||0));if(!cs.length)return curCh();
+const names=new Set(cs.map(c=>c.n)),rows=S.plan.filter(r=>names.has(r.ch)&&tOf(r)).sort((a,b)=>tOf(a).localeCompare(tOf(b)));
+let prev=null;for(const r of rows)if(tOf(r)<=t)prev=r;if(!prev)return cs[0].n;
+const i=cs.findIndex(c=>c.n===prev.ch),c=cs[i],nx=cs[i+1];
+if(c&&c.ph==='go'&&prev.k==='mv'&&nx&&nx.ph!=='go'&&(prev.to||prev.f)<=t&&!rows.some(r=>r.ch===c.n&&tOf(r)>(prev.to||prev.f)))return nx.n;return prev.ch}
+// 時刻の順と章の順がくいちがう予定を、いちばん少ない移動で直す（1日ごと）
+function reflow(){let moved=0;const nd=nDays();for(let d=0;d<nd;d++){const cs=S.chs.filter(c=>(c.d||0)===d),idx=new Map(cs.map((c,i)=>[c.n,i]));
+const rows=S.plan.map((r,o)=>({r,o})).filter(x=>idx.has(x.r.ch)&&tOf(x.r)).sort((a,b)=>tOf(a.r).localeCompare(tOf(b.r))||a.o-b.o);if(rows.length<2)continue;
+const seq=rows.map(x=>idx.get(x.r.ch)),tails=[],tailI=[],prevI=new Array(seq.length).fill(-1);
+seq.forEach((v,i)=>{let lo=0,hi=tails.length;while(lo<hi){const m=(lo+hi)>>1;if(tails[m]<=v)lo=m+1;else hi=m}tails[lo]=v;tailI[lo]=i;prevI[i]=lo>0?tailI[lo-1]:-1});
+const keep=new Set();for(let i=tailI[tails.length-1];i>=0;i=prevI[i])keep.add(i);
+rows.forEach((x,i)=>{if(keep.has(i))return;let j=i-1;while(j>=0&&!keep.has(j))j--;let k=i+1;while(k<rows.length&&!keep.has(k))k++;
+const to=j>=0?rows[j].r.ch:rows[k].r.ch;if(x.r.ch!==to){x.r.ch=to;moved++}})}return moved}
 function fillCh(sel,v,withNew){const MD=nDays()>1;if($('pchd')){$('pchd').innerHTML=Array.from({length:nDays()},(_,i)=>`<option value="${i}">${i+1}日目</option>`).join('');$('pchd').hidden=!MD;$('pchd').value=String(dayOfCh(v))}sel.innerHTML=S.chs.map(c=>`<option value="${esc(c.n)}">${MD&&!/日目/.test(c.n)?(c.d+1)+'日目・':''}${esc(c.n)}${c.n===PHN[c.ph]?'':'（'+PHN[c.ph]+'の色）'}</option>`).join('')+(withNew?'<option value="__new">＋ 新しい章</option>':'');sel.value=v}
 const setK=k=>{$('pform').dataset.k=k;document.querySelectorAll('[name=pk]').forEach(r=>r.checked=r.value===k)};
 function openSheet(el,first){el.hidden=false;el._ret=document.activeElement;setTimeout(()=>first&&first.focus(),30)}
 function closeSheet(el){el.hidden=true;try{el._ret&&el._ret.focus()}catch(_){}}
 function openEditor(id){EDID=id;delArm2=false;const r=id?S.plan.find(x=>x.id===id):null;PSTOPS=null;document.querySelectorAll('#sheet [data-rt]').forEach(b=>{b.open=false;b.querySelector('[data-rtmsg]').textContent='';b.querySelector('[data-rttx]').value=''});$('perr').textContent='';
 $('shT').textContent=r?'予定を編集':'予定を追加';$('pdel').hidden=!r;$('pdel').textContent='削除';
-fillCh($('pch'),r?r.ch:curCh(),true);$('pnewch').hidden=true;$('pchn').value='';
+fillCh($('pch'),r?r.ch:curCh(),true);$('pch').dataset.auto=r?'':'1';$('pch').onchange=()=>{$('pch').dataset.auto=''};$('pnewch').hidden=true;$('pchn').value='';
 const v=(x)=>x||'';setK(r?r.k:'st');
 $('pt').value=v(r&&r.t);$('pb').value=r&&r.k==='st'?v(r.b):'';$('pu').value=v(r&&r.u);
 $('ptag').value=r&&r.k==='mv'&&TAGS.includes(r.tag)?r.tag:'電車';$('pn').value=v(r&&r.n);$('pmf').value=r&&r.k==='mv'?v(r.f):'';$('pmto').value=r&&r.k==='mv'?v(r.to):'';$('pdest').value=v(r&&r.dest);$('ppl').value=v(r&&r.pl);
@@ -319,13 +333,13 @@ const bad=['pt','pmf','pmto','pef','peto'].find(i=>$(i).closest('[data-for]').da
 if(k==='st'){const b=$('pb').value.trim();if(!b){$('perr').textContent='名前を入れてください';return}Object.assign(r,{t:nT($('pt').value),b,u:$('pu').value.trim()})}
 if(k==='mv'){const n=$('pn').value.trim();if(!n){$('perr').textContent='便名・路線を入れてください（徒歩なら「駅まで歩く」など）';return}const f=nT($('pmf').value),to=nT($('pmto').value);if(f&&to&&to<f){$('perr').textContent='到着が出発より前になっています';return}Object.assign(r,{tag:old&&old.k==='mv'?$('ptag').value:guessTag(n+' '+$('ptag').value),n,f,to,dest:$('pdest').value.trim(),pl:$('ppl').value.trim()});if(PSTOPS)r.stops=PSTOPS}
 if(k==='ev'){const b=$('peb').value.trim();if(!b){$('perr').textContent='名前を入れてください';return}const f=nT($('pef').value),to=nT($('peto').value);if(f&&to&&to<f){$('perr').textContent='終了が開始より前になっています';return}Object.assign(r,{b,f,to,who:$('pwho').value.trim()})}
-if(old)S.plan[S.plan.indexOf(old)]=r;else S.plan.push(r);
+if(old)S.plan[S.plan.indexOf(old)]=r;else if($('pch').dataset.auto==='1'&&tOf(r))r.ch=chFor(tOf(r),dayOfCh(r.ch));S.plan.push(r);
 savePlan();all();snap();closeSheet($('sheet'));toast(old?'保存しました':'予定を追加しました')});
 $('pdel').onclick=()=>{const i=S.plan.findIndex(x=>x.id===EDID);if(i<0)return;const r=S.plan[i];S.plan.splice(i,1);savePlan();all();snap();closeSheet($('sheet'));toast('予定を削除しました',()=>{S.plan.splice(i,0,r);savePlan();all();snap()})};
 $('pcancel').onclick=()=>closeSheet($('sheet'));
 $('addPlan').onclick=()=>openEditor(null);
 $('qadd').addEventListener('submit',e=>{e.preventDefault();const v=$('qin').value.trim();if(!v)return;const r=parseMemo(v,curCh());
-if(!r.items.length){const it={k:'st',id:'p'+Date.now(),ch:curCh(),t:'',b:v};S.plan.push(it)}else S.plan=S.plan.concat(r.items);
+if(!r.items.length){const it={k:'st',id:'p'+Date.now(),ch:curCh(),t:'',b:v};S.plan.push(it)}else{const d0=dayOfCh(curCh());r.items.forEach(it=>{const t=tOf(it);if(t)it.ch=chFor(t,d0)});S.plan=S.plan.concat(r.items)}
 $('qin').value='';savePlan();all();snap();toast('予定を追加しました');const id=(r.items[0]||{}).id;setTimeout(()=>{const li=id&&document.querySelector(`[data-edit="${id}"]`);if(li){li.scrollIntoView({block:'center',behavior:'smooth'});li.animate&&li.animate([{background:'#fff6d6'},{background:'transparent'}],{duration:1200})}},50)});
 $('tripBtn').onclick=()=>{$('tname').value=S.name;$('tdate').value=S.date;$('tend').value=S.end||S.date;$('tplace').value=S.place||'';openSheet($('tsheet'),$('tname'))};
 $('tcancel').onclick=()=>closeSheet($('tsheet'));
@@ -389,7 +403,7 @@ box.onclick=e=>{const b=e.target.closest('button');if(b)done(btns[+b.dataset.i].
 m.onkeydown=e=>{if(e.key==='Escape')done(null);if(e.key==='Tab'){e.preventDefault();const i=all.indexOf(document.activeElement);all[(i+(e.shiftKey?all.length-1:1))%all.length].focus()}}})}
 const confirmModal=(title,body,ok)=>askModal(title,body,[{label:'キャンセル',value:false},{label:ok||'削除する',value:true,danger:true}]).then(v=>!!v);
 
-function all(){document.body.classList.toggle('ro',!!S.ro);document.body.classList.toggle('rotmp',!!S.tmp);$('robar').hidden=!S.ro;$('robarT').textContent=S.tmp?'見る専用（リンクから開いています）':'見る専用（予定は送った人が変えます）';recompute();$('dm').max=nDays()*1440+120;drawMoney();drawNext();drawTL();drawItems();drawEd();$('dmt').textContent=S.demo?`試している時刻：${dlabel()} ${Math.floor(S.dm/60)}:${String(S.dm%60).padStart(2,'0')}`:'いまの時刻で表示中'}
+function all(){if(!S.ro&&S.plan.length>1){fixChs();if(reflow()&&!S.tmp){saveLocal();PEND={tid:S.tid,data:tripData()};clearTimeout(saveTm);saveTm=setTimeout(flush,400)}}document.body.classList.toggle('ro',!!S.ro);document.body.classList.toggle('rotmp',!!S.tmp);$('robar').hidden=!S.ro;$('robarT').textContent=S.tmp?'見る専用（リンクから開いています）':'見る専用（予定は送った人が変えます）';recompute();$('dm').max=nDays()*1440+120;drawMoney();drawNext();drawTL();drawItems();drawEd();$('dmt').textContent=S.demo?`試している時刻：${dlabel()} ${Math.floor(S.dm/60)}:${String(S.dm%60).padStart(2,'0')}`:'いまの時刻で表示中'}
 
 document.addEventListener('click',e=>{
 const it=e.target.closest('.it');if(it){const i=S.items.find(x=>x.id===it.dataset.id);i.done=!i.done;save();drawItems();drawNext();snap();return}
