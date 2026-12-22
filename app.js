@@ -308,7 +308,7 @@ function fillCh(sel,v,withNew){const MD=nDays()>1;if($('pchd')){$('pchd').innerH
 const setK=k=>{$('pform').dataset.k=k;document.querySelectorAll('[name=pk]').forEach(r=>r.checked=r.value===k)};
 function openSheet(el,first){el.hidden=false;el._ret=document.activeElement;setTimeout(()=>first&&first.focus(),30)}
 function closeSheet(el){el.hidden=true;try{el._ret&&el._ret.focus()}catch(_){}}
-function openEditor(id){EDID=id;delArm2=false;const r=id?S.plan.find(x=>x.id===id):null;PSTOPS=null;document.querySelectorAll('#sheet [data-rt]').forEach(b=>{b.open=false;b.querySelector('[data-rtmsg]').textContent='';b.querySelector('[data-rttx]').value=''});$('perr').textContent='';
+function openEditor(id){EDID=id;delArm2=false;const r=id?S.plan.find(x=>x.id===id):null;PSTOPS=null;PEXTRA=null;document.querySelectorAll('#sheet [data-rt]').forEach(b=>{b.open=false;b.querySelector('[data-rtmsg]').textContent='';b.querySelector('[data-rttx]').value=''});$('perr').textContent='';
 $('shT').textContent=r?'予定を編集':'予定を追加';$('pdel').hidden=!r;$('pdel').textContent='削除';
 fillCh($('pch'),r?r.ch:curCh(),true);$('pch').dataset.auto=r?'':'1';$('pch').onchange=()=>{$('pch').dataset.auto=''};$('pnewch').hidden=true;$('pchn').value='';
 const v=(x)=>x||'';setK(r?r.k:'st');
@@ -333,7 +333,7 @@ const bad=['pt','pmf','pmto','pef','peto'].find(i=>$(i).closest('[data-for]').da
 if(k==='st'){const b=$('pb').value.trim();if(!b){$('perr').textContent='名前を入れてください';return}Object.assign(r,{t:nT($('pt').value),b,u:$('pu').value.trim()})}
 if(k==='mv'){const n=$('pn').value.trim();if(!n){$('perr').textContent='便名・路線を入れてください（徒歩なら「駅まで歩く」など）';return}const f=nT($('pmf').value),to=nT($('pmto').value);if(f&&to&&to<f){$('perr').textContent='到着が出発より前になっています';return}Object.assign(r,{tag:old&&old.k==='mv'?$('ptag').value:guessTag(n+' '+$('ptag').value),n,f,to,dest:$('pdest').value.trim(),pl:$('ppl').value.trim()});if(PSTOPS)r.stops=PSTOPS}
 if(k==='ev'){const b=$('peb').value.trim();if(!b){$('perr').textContent='名前を入れてください';return}const f=nT($('pef').value),to=nT($('peto').value);if(f&&to&&to<f){$('perr').textContent='終了が開始より前になっています';return}Object.assign(r,{b,f,to,who:$('pwho').value.trim()})}
-if(old)S.plan[S.plan.indexOf(old)]=r;else if($('pch').dataset.auto==='1'&&tOf(r))r.ch=chFor(tOf(r),dayOfCh(r.ch));S.plan.push(r);
+if(old)S.plan[S.plan.indexOf(old)]=r;else if($('pch').dataset.auto==='1'&&tOf(r))r.ch=chFor(tOf(r),dayOfCh(r.ch));S.plan.push(r);if(PEXTRA&&r.k==='mv'){PEXTRA.forEach((l,i)=>S.plan.push(Object.assign({k:'mv',id:'p'+Date.now()+'x'+i,ch:r.ch},l,l.stops&&l.stops.length?{}:{stops:undefined})));PEXTRA=null}
 savePlan();all();snap();closeSheet($('sheet'));toast(old?'保存しました':'予定を追加しました')});
 $('pdel').onclick=()=>{const i=S.plan.findIndex(x=>x.id===EDID);if(i<0)return;const r=S.plan[i];S.plan.splice(i,1);savePlan();all();snap();closeSheet($('sheet'));toast('予定を削除しました',()=>{S.plan.splice(i,0,r);savePlan();all();snap()})};
 $('pcancel').onclick=()=>closeSheet($('sheet'));
@@ -578,51 +578,67 @@ $('tlBack').onclick=()=>{closeList();$('listBtn').focus()};
 $('tlist').addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(b)switchTrip(b.dataset.trip)});
 $('tlist').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tlBack').hidden)$('tlBack').click()});
 
-// ===== 乗換案内（WESTER・駅探など）の文字から、移動1本を読み取る =====
+// ===== 乗換案内（WESTER・駅探など）の文字から、移動を読み取る =====
 // iPhoneのテキスト認識表示でコピーした文字・アプリの共有文のどちらでも読めるように、行の切れ方や全角に強くしている
+// 乗り換えがあるときは、電車ごとに1本ずつの移動に分ける
 const RT_TRAIN=/((?:のぞみ|ひかり|こだま|みずほ|さくら|つばめ|はやぶさ|はやて|やまびこ|なすの|こまち|つばさ|かがやき|はくたか|あさま|つるぎ|とき|たにがわ|かもめ|サンダーバード|しらさぎ|はるか|くろしお|やくも|南風|ひだ|しなの|あずさ|かいじ|ひたち|ときわ|踊り子|スーパーはくと|はまかぜ)\s*\d+号)/;
-const RT_NOISE=/クーポン|構内図|未反映|停車駅一覧|停車駅|迂回ルートを検索|路線運行情報|運行情報あり|リアルタイム\s*(?:ON|OFF)|IC優先|番線情報|所要時間\(概算\)|閉じる|詳しく見る|チケット予約|お得!?|新幹線\+ホテル/g;
-function parseRoute(raw){
-const z=s=>s.replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[：]/g,':').replace(/［/g,'[').replace(/］/g,']').replace(/[→⇒➡]/g,'→').replace(/\u3000/g,' ');
-const L=z(String(raw||'')).split(/\r?\n/).filter(s=>!/ダイヤ/.test(s)).map(s=>s.replace(RT_NOISE,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
-const TM=/(\d{1,2}):(\d{2})\s*(発|着)/g,PLR=/(\d+)\s*番\s*(線|のりば)/;
-const isSt=s=>s.length>=1&&s.length<=12&&!/\d|分|円|行|号|線|のりば|乗換|時間|駅一覧|始発|:|\[|\]|!|！|♪|。/.test(s);
-const ev=[];
-L.forEach((line,i)=>{const ms=[...line.matchAll(TM)];ms.forEach((m,j)=>{const end=m.index+m[0].length,nx=ms[j+1]?ms[j+1].index:line.length;
-let rest=line.slice(end,nx).trim(),pl='';const pm=rest.match(PLR);if(pm){pl=pm[1]+'番'+pm[2];rest=rest.replace(pm[0],' ')}
-rest=rest.replace(/\d+分/g,' ').replace(/\s+/g,' ').trim();let st=isSt(rest)?rest:'';
+const RT_NOISE=/クーポン|構内図|未反映|非対応|停車駅一覧|停車駅|迂回ルートを検索|路線運行情報|運行情報あり|リアルタイム\s*(?:ON|OFF)|IC優先|番線情報|所要時間\(概算\)|閉じる|詳しく見る|チケット予約|予約する|お得!?|新幹線\+ホテル|\(当駅始発\)|当駅始発/g;
+const RT_TM=/(\d{1,2}):(\d{2})\s*(発|着)/g,RT_PL=/(\d+)\s*番\s*(線|のりば)/;
+const rtHasTime=s=>/(\d{1,2}):(\d{2})/.test(s);
+const rtIsSt=s=>s.length>=1&&s.length<=12&&!/\d|分|円|行|号|線|のりば|乗換|時間|駅一覧|始発|:|\[|\]|!|！|♪|。|席|予約|きっぷ|〜/.test(s);
+const rtIsName=s=>!rtHasTime(s)&&(RT_TRAIN.test(s)||(/線|快速|特急|急行|普通|各停|メトロ|地下鉄|バス|新幹線/.test(s)&&/行き?$/.test(s)));
+const rtPad=t=>String(+t.split(':')[0]).padStart(2,'0')+':'+t.split(':')[1];
+const rtAdd24=t=>String(+t.slice(0,2)+24).padStart(2,'0')+t.slice(2);
+function rtLines(raw){const z=s=>s.replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[：]/g,':').replace(/［/g,'[').replace(/］/g,']').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/[→⇒➡]/g,'→').replace(/\u3000/g,' ');
+return z(String(raw||'')).split(/\r?\n/).filter(s=>!/ダイヤ/.test(s)).map(s=>s.replace(RT_NOISE,' ').replace(/\s+/g,' ').trim()).filter(Boolean)}
+function rtEvents(L){const ev=[];
+L.forEach((line,i)=>{const ms=[...line.matchAll(RT_TM)];ms.forEach((m,j)=>{const end=m.index+m[0].length,nx=ms[j+1]?ms[j+1].index:line.length;
+let rest=line.slice(end,nx).trim(),pl='';const pm=rest.match(RT_PL);if(pm){pl=pm[1]+'番'+pm[2];rest=rest.replace(pm[0],' ')}
+rest=rest.replace(/\d+分/g,' ').replace(/\s+/g,' ').trim();let st=rtIsSt(rest)?rest:'';
 // 駅名が次の行にある形（テキスト認識表示でよくある）
-if(!st||!pl)for(let k=i+1;k<Math.min(L.length,i+4);k++){const s=L[k];if(/(\d{1,2}):(\d{2})/.test(s))break;
+if(!st||!pl)for(let k=i+1;k<Math.min(L.length,i+4);k++){const s=L[k];if(rtHasTime(s)||rtIsName(s))break;
 const p2=s.match(/^(\d+)\s*番\s*(線|のりば)/);if(p2&&!pl){pl=p2[1]+'番'+p2[2];continue}
-const s2=s.replace(PLR,' ').replace(/\d+分/g,' ').trim();if(!st&&isSt(s2)){st=s2;const p3=s.match(PLR);if(p3&&!pl)pl=p3[1]+'番'+p3[2];continue}
+const s2=s.replace(RT_PL,' ').replace(/\d+分/g,' ').trim();if(!st&&rtIsSt(s2)){st=s2;const p3=s.match(RT_PL);if(p3&&!pl)pl=p3[1]+'番'+p3[2];continue}
 if(st)break}
-ev.push({t:String(+m[1]).padStart(2,'0')+':'+m[2],k:m[3],st,pl})})});
+ev.push({t:rtPad(m[1]+':'+m[2]),k:m[3],st,pl,line:i})})});
 // 「08:19着」「08:21発」「京都」のように着の駅名が抜けたら、すぐあとの発の駅名をもらう
-ev.forEach((e,i)=>{if(!e.st&&e.k==='着'&&ev[i+1]&&ev[i+1].k==='発')e.st=ev[i+1].st});
-const all=L.join('\n'),dep=ev.find(e=>e.k==='発'),arr=[...ev].reverse().find(e=>e.k==='着');
+ev.forEach((e,i)=>{if(!e.st&&e.k==='着'&&ev[i+1]&&ev[i+1].k==='発')e.st=ev[i+1].st});return ev}
+function rtName(s){s=s.replace(/\s+/g,'');const tn=s.match(RT_TRAIN);if(tn){const d=s.slice(tn.index+tn[0].length).match(/^[・\s]*([^\s・]+?)行き?$/);return tn[1]+(d?` ${d[1]}行`:'')}return s}
+function rtLeg(o){let {f,to}=o;if(f&&to&&to<f)to=rtAdd24(to);
+const p=[o.seat||'',o.dep&&o.dep.st?o.dep.st+'から':'',o.arr&&o.arr.st?`→ ${o.arr.st}${o.arrPl?' '+o.arrPl:''}着`:''].filter(Boolean).join(' ');
+return {n:o.n,tag:guessTag(o.n||o.all||''),f,to,dest:o.arr?o.arr.st:'',pl:o.depPl||'',p,stops:o.stops||[]}}
+function parseRoute(raw){const L=rtLines(raw),ev=rtEvents(L),all=L.join('\n');
+const names=L.map((s,i)=>({s,i})).filter(x=>rtIsName(x.s));
+// 乗り換えあり：電車の名前の行ごとに、その前の「発」とその後の「着」で1本
+if(names.length>=2){const legs=[];names.forEach((nm,j)=>{const nextLine=names[j+1]?names[j+1].i:L.length;
+const dep=[...ev].reverse().find(e=>e.k==='発'&&e.line<=nm.i),arr=ev.find(e=>e.k==='着'&&e.line>nm.i);if(!dep&&!arr)return;
+const block=L.slice(nm.i+1,arr?Math.max(arr.line,nm.i+1):nextLine).join('\n');
+const pd=block.match(/\[発\]\s*(\d+)\s*番\s*(線|のりば)/),pa=block.match(/\[着\]\s*(\d+)\s*番\s*(線|のりば)/),seat=(block.match(/指定席|自由席|グリーン車/)||[''])[0];
+legs.push(rtLeg({n:rtName(nm.s),all:nm.s,f:dep?dep.t:'',to:arr?arr.t:'',dep,arr,depPl:pd?pd[1]+'番'+pd[2]:dep&&dep.pl||'',arrPl:pa?pa[1]+'番'+pa[2]:arr&&arr.pl||'',seat}))});
+// 夜中をまたいだら、そのあとの電車も24時台にする
+for(let i=1;i<legs.length;i++){const pv=legs[i-1].to||legs[i-1].f;if(pv&&legs[i].f&&legs[i].f<pv){legs[i].f=rtAdd24(legs[i].f);if(legs[i].to&&legs[i].to<legs[i].f)legs[i].to=rtAdd24(legs[i].to)}}
+return legs.length?{legs}:null}
+// 乗り換えなし（1本の電車の停車駅一覧も含む）
+const dep=ev.find(e=>e.k==='発'),arr=[...ev].reverse().find(e=>e.k==='着');
 let f=dep?dep.t:'',to=arr?arr.t:'';
-if(!f){const a=all.match(/(\d{1,2}):(\d{2})\s*[-→〜~～]\s*(\d{1,2}):(\d{2})/);if(a){f=String(+a[1]).padStart(2,'0')+':'+a[2];to=String(+a[3]).padStart(2,'0')+':'+a[4]}}
+if(!f){const a=all.match(/(\d{1,2}):(\d{2})\s*[-→〜~～]\s*(\d{1,2}):(\d{2})/);if(a){f=rtPad(a[1]+':'+a[2]);to=rtPad(a[3]+':'+a[4])}}
 if(!f&&!to)return null;
-// 夜中をまたいだら 24時台にする（23:14発 → 0:02着 は 24:02着）
-if(f&&to&&to<f)to=String(+to.slice(0,2)+24).padStart(2,'0')+to.slice(2);
-let name='',dest='';const tn=all.match(RT_TRAIN);
-const dl=all.match(new RegExp((tn?tn[1].replace(/\s+/g,'\\s*'):'(?!)')+'\\s*([^\\s・]+?)行き?(?=\\s|$)'));
-if(tn){name=tn[1].replace(/\s+/g,'');dest=dl?dl[1]:''}
-else{const ln=L.find(s=>/線|快速|特急|急行|普通|各停|メトロ|地下鉄|バス/.test(s)&&/行き?$/.test(s)&&!/(\d{1,2}):(\d{2})/.test(s));if(ln)name=ln.replace(/\s+/g,'')}
-const pd=all.match(/\[発\]\s*(\d+)\s*番\s*(線|のりば)/),pa=all.match(/\[着\]\s*(\d+)\s*番\s*(線|のりば)/);
-const depPl=pd?pd[1]+'番'+pd[2]:dep?dep.pl:'',arrPl=pa?pa[1]+'番'+pa[2]:arr?arr.pl:'';
-const stops=[];if(dep&&arr){const i0=ev.indexOf(dep),i1=ev.indexOf(arr);const seen=new Set([dep.st,arr.st]);for(const e of ev.slice(i0+1,i1))if(e.st&&!seen.has(e.st)){seen.add(e.st);stops.push([e.st,e.k==='着'?e.t:e.t])}}
-const n=name?(dest&&!/行き?$/.test(name)?`${name} ${dest}行`:name):'';
-const p=[dep&&dep.st?dep.st+'から':'',arr&&arr.st?`→ ${arr.st}${arrPl?' '+arrPl:''}着`:''].filter(Boolean).join(' ');
-return {n,tag:guessTag(n||all),f,to,dest:arr?arr.st:'',pl:depPl,p,stops}}
-
-let PSTOPS=null;const WZX={go:null,ret:null};
-function rtFill(k,r){if(k==='p'){$('pn').value=r.n||$('pn').value;if(r.f)$('pmf').value=r.f;if(r.to)$('pmto').value=r.to;if(r.pl)$('ppl').value=r.pl;if(r.dest)$('pdest').value=r.dest;if(TAGS.includes(r.tag))$('ptag').value=r.tag;if(r.p&&!$('pp').value.trim())$('pp').value=r.p;PSTOPS=r.stops&&r.stops.length?r.stops:PSTOPS;return}
-const P=k==='go'?'wzGo':'wzRet';if(r.n)$(P+'N').value=r.n;if(r.f)$(P+'F').value=r.f;if(r.to)$(P+'T').value=r.to;if(r.dest)$(P+'D').value=r.dest;
-document.querySelectorAll(`[data-chips="${k}"] [data-tag]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tag===r.tag)));WZX[k]={pl:r.pl,p:r.p,stops:r.stops}}
+const n=names.length?rtName(names[0].s):'';
+const pd=all.match(/\[発\]\s*(\d+)\s*番\s*(線|のりば)/),pa=all.match(/\[着\]\s*(\d+)\s*番\s*(線|のりば)/),seat=(all.match(/指定席|自由席|グリーン車/)||[''])[0];
+const stops=[];if(dep&&arr){const i0=ev.indexOf(dep),i1=ev.indexOf(arr),seen=new Set([dep.st,arr.st]);for(const e of ev.slice(i0+1,i1))if(e.st&&!seen.has(e.st)){seen.add(e.st);stops.push([e.st,e.t])}}
+return {legs:[rtLeg({n,all,f,to,dep,arr,depPl:pd?pd[1]+'番'+pd[2]:dep?dep.pl:'',arrPl:pa?pa[1]+'番'+pa[2]:arr?arr.pl:'',seat,stops})]}}
+let PSTOPS=null,PEXTRA=null;const WZX={go:null,ret:null};
+const legsText=ls=>ls.map(l=>`${l.n||'移動'} ${l.f?hh(l.f)+'発':''}${l.to?'→'+hh(l.to)+'着':''}`).join('、');
+function rtFill(k,legs){const a=legs[0],z=legs[legs.length-1];
+if(k==='p'){$('pn').value=a.n||$('pn').value;if(a.f)$('pmf').value=a.f;if(a.to)$('pmto').value=a.to;if(a.pl)$('ppl').value=a.pl;if(a.dest)$('pdest').value=a.dest;if(TAGS.includes(a.tag))$('ptag').value=a.tag;if(a.p&&!$('pp').value.trim())$('pp').value=a.p;
+PSTOPS=a.stops&&a.stops.length?a.stops:PSTOPS;PEXTRA=legs.length>1?legs.slice(1):null;return}
+const P=k==='go'?'wzGo':'wzRet';$(P+'N').value=legs.map(l=>l.n).filter(Boolean).join(' → ');if(a.f)$(P+'F').value=a.f;if(z.to)$(P+'T').value=z.to;if(z.dest)$(P+'D').value=z.dest;
+const tg=legs.some(l=>l.tag==='新幹線')?'新幹線':a.tag;document.querySelectorAll(`[data-chips="${k}"] [data-tag]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tag===tg)));
+WZX[k]={legs,sig:[$(P+'F').value,$(P+'T').value].join('|')}}
 function rtRead(box){const k=box.dataset.rt,r=parseRoute(box.querySelector('[data-rttx]').value),msg=box.querySelector('[data-rtmsg]');
-if(!r){msg.textContent='時刻（例：08:06発）が見つかりませんでした。時刻と駅名が入った部分をコピーしてください。';return}
-rtFill(k,r);msg.textContent='';toast(`${r.n||'移動'}　${r.f?hh(r.f)+'発':''}${r.to?' → '+hh(r.to)+'着':''}${r.dest?' '+r.dest:''}${r.stops.length?`（停車駅${r.stops.length}）`:''} を入れました`);
+if(!r||!r.legs.length){msg.textContent='時刻（例：08:06発）が見つかりませんでした。時刻と駅名が入った部分をコピーしてください。';return}
+rtFill(k,r.legs);msg.textContent='';const n=r.legs.length;
+toast(n>1?`乗り換えをふくめて${n}本の移動を読み取りました：${legsText(r.legs)}`:`${legsText(r.legs)} を入れました`);
 box.open=false;box.querySelector('[data-rttx]').value=''}
 document.addEventListener('click',async e=>{const box=e.target.closest('[data-rt]');if(!box)return;
 if(e.target.closest('[data-rtgo]')){rtRead(box);return}
@@ -680,9 +696,11 @@ chs.push({n:'帰り',ph:'home',d:L});
 let c=0;const id=()=>'w'+Date.now().toString(36)+(c++),plan=[];
 const mv=(ch,m,dest,x)=>Object.assign({k:'mv',id:id(),ch,tag:m.tag&&m.tag!=='その他'?m.tag:guessTag(m.n||''),n:m.n||(m.tag&&m.tag!=='その他'?m.tag:'移動'),f:m.f,to:m.to,dest},x&&x.pl?{pl:x.pl}:{},x&&x.p?{p:x.p}:{},x&&x.stops&&x.stops.length?{stops:x.stops}:{});
 const go=wzMv('go'),ret=wzMv('ret'),ht=$('wzHotel').value.trim();
-if(wzHas(go))plan.push(mv('行き',go,go.dest||name,WZX.go));
+const legsOf=(k,P)=>WZX[k]&&WZX[k].legs.length>1&&WZX[k].sig===[$(P+'F').value,$(P+'T').value].join('|')?WZX[k].legs:null;
+const addLegs=(ch,ls)=>ls.forEach(l=>plan.push(Object.assign({k:'mv',id:id(),ch},l,l.stops&&l.stops.length?{}:{stops:undefined})));
+{const ls=legsOf('go','wzGo');if(ls)addLegs('行き',ls);else if(wzHas(go))plan.push(mv('行き',go,go.dest||name,WZX.go&&WZX.go.legs[0]))}
 if(nd>1&&ht)plan.push({k:'st',id:id(),ch:'ホテル',t:wzCheckin(),b:ht,p:'チェックイン'});
-if(wzHas(ret))plan.push(mv('帰り',ret,ret.dest,WZX.ret));
+{const ls=legsOf('ret','wzRet');if(ls)addLegs('帰り',ls);else if(wzHas(ret))plan.push(mv('帰り',ret,ret.dest,WZX.ret&&WZX.ret.legs[0]))}
 const src=$('wzCopy').value?readTrip($('wzCopy').value):null;
 // 持ち物の「どの場面で使うか」は前の旅の予定を指しているので外す
 const items=src?(src.items||[]).map((i,k)=>({id:'c'+k+'_'+Date.now().toString(36),name:i.name,cat:i.cat,must:!!i.must})):[];
