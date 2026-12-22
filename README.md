@@ -15,6 +15,7 @@
 - 泊まりの旅行（2日以上）は1日目・2日目に分けて表示
 - 旅行ごとに別々に保存。「次の旅」と「思い出」の一覧から選ぶ。持ち物は前の旅からコピーできる
 - 友達に「見る専用のリンク」を送れる。予定の中身はリンクの中だけにあり、サーバーには置かない
+- 乗換案内（WESTER・駅探など）のスクショを選ぶと、時刻・のりば・乗り換えを読み取って入れる
 - 予定のバックアップ（ファイルに書き出し・読み込み。読み込んだ旅は一覧に追加）
 - ホーム画面に追加してアプリとして使える。電波がなくても開ける
 
@@ -47,6 +48,7 @@ HTML・CSS・JavaScript だけ（ライブラリなし）。保存は IndexedDB�
 
 - フォント：Zen Kaku Gothic New（SIL Open Font License 1.1、`fonts/LICENSE-OFL.txt`）
 - 天気：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）
+- スクショの文字の読み取り：[Tesseract.js](https://github.com/naptha/tesseract.js)（Apache License 2.0、`ocr/`）。読み取りはスマホの中だけで行い、画像はどこにも送りません
 
 ## 作った人
 
