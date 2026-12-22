@@ -271,13 +271,14 @@ const MAXB=500*1024*1024,big=fs.filter(f=>f.size>MAXB);let ok=fs.filter(f=>f.siz
 // スマホの空きが足りないときは、保存する前に知らせる
 try{const es=await navigator.storage?.estimate?.();if(es&&es.quota){const need=ok.reduce((a,f)=>a+f.size,0),free=es.quota-(es.usage||0);if(need>free*0.9){$('rvst').textContent=`スマホの空きが足りません（あと約${Math.max(0,Math.floor(free/1048576))}MB）。小さい動画にするか、ほかの記録を消してください。`;return}}}catch(e){}
 const scene=$('rvscn').value,label=scene==='custom'?$('rvlabel').value.trim():'',note=$('rvnote').value.trim(),grp=ok.length>1?'g'+Date.now():'';
-$('rvbtn').disabled=true;let done=0,fail=0;$('rvbar').hidden=!ok.length;$('rvbari').style.width='0';
+$('rvbtn').disabled=true;let done=0,fail=0,lastErr='';$('rvbar').hidden=!ok.length;$('rvbari').style.width='0';
 for(const f of ok){$('rvst').textContent=`アップロード中… ${done+fail+1}/${ok.length}`;$('rvbari').style.width=((done+fail)/ok.length*100)+'%';
-try{const r=await ASSETS.upload(f);const id='m'+Date.now()+'_'+done;await MDB.doc('memories/'+id).set({trip:S.tid,asset:r.id,kind:f.type.startsWith('video')?'video':'image',scene,label,note,grp,ts:Date.now()});done++}catch(err){fail++}}
+try{if(!ASSETS||!MDB)throw new Error('この端末では保存できません');const isV=/^video\//.test(f.type)||/\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name),ty=f.type||(isV?(/\.mov$/i.test(f.name)?'video/quicktime':'video/mp4'):'image/jpeg');
+const r=await ASSETS.upload(f,ty);const id='m'+Date.now()+'_'+done;await MDB.doc('memories/'+id).set({trip:S.tid,asset:r.id,kind:isV?'video':'image',scene,label,note,grp,ts:Date.now()});done++}catch(err){fail++;lastErr=(err&&(err.name||err.message))||'不明'}}
 $('rvbari').style.width='100%';setTimeout(()=>{$('rvbar').hidden=true},600);
 $('rvfile').value='';$('rvnote').value='';$('rvlabel').value='';
 $('rvst').textContent='';toast(`${done}件を保存しました`)
-;if(fail||big.length)$('rvst').textContent=[fail?`${fail}件は保存できませんでした`:'',big.length?`500MBを超えた${big.length}件は入れられませんでした`:''].filter(Boolean).join('・');
+;if(fail||big.length)$('rvst').textContent=[fail?`${fail}件は保存できませんでした（${lastErr}）`:'',big.length?`500MBを超えた${big.length}件は入れられませんでした`:''].filter(Boolean).join('・');
 $('rvbtn').disabled=false});
 $('rvscn').addEventListener('change',()=>{$('rvlabel').hidden=$('rvscn').value!=='custom';if(!$('rvlabel').hidden)$('rvlabel').focus()});
 $('mems').addEventListener('keydown',e=>{const c=e.target.closest('.car');if(!c)return;if(e.key==='ArrowRight'){e.preventDefault();carGo(c.dataset.car,1)}if(e.key==='ArrowLeft'){e.preventDefault();carGo(c.dataset.car,-1)}});

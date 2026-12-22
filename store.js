@@ -36,19 +36,41 @@
 
   // ---- 写真・動画 ----
   const urls = new Map(); // asset id → 表示用の一時URL
+  // iPhoneのSafariは、選んだファイルをそのまま保存すると失敗することがあるので、
+  // 8MBずつのデータに分けて保存し、表示するときにつなぎ直す
+  const CHUNK = 8 * 1024 * 1024;
   async function ensureUrl(id) {
     if (urls.has(id)) return;
-    const blob = await run('blobs', 'readonly', s => s.get(id));
-    if (blob) urls.set(id, URL.createObjectURL(blob));
+    const v = await run('blobs', 'readonly', s => s.get(id));
+    if (!v) return;
+    if (v instanceof Blob) { urls.set(id, URL.createObjectURL(v)); return; }
+    if (v && v.chunks) {
+      const parts = [];
+      for (let i = 0; i < v.chunks; i++) parts.push(await run('blobs', 'readonly', s => s.get(id + ':' + i)));
+      if (parts.some(p => !p)) return;
+      urls.set(id, URL.createObjectURL(new Blob(parts, { type: v.type || '' })));
+    }
   }
   const assets = {
-    async upload(file) {
+    async upload(file, type) {
       const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/-/g, '');
-      await run('blobs', 'readwrite', s => s.put(file, id));
+      const n = Math.max(1, Math.ceil(file.size / CHUNK));
+      try {
+        for (let i = 0; i < n; i++) {
+          const buf = await file.slice(i * CHUNK, (i + 1) * CHUNK).arrayBuffer();
+          await run('blobs', 'readwrite', s => s.put(buf, id + ':' + i));
+        }
+        await run('blobs', 'readwrite', s => s.put({ chunks: n, type: type || file.type || '', size: file.size }, id));
+      } catch (e) {
+        for (let i = 0; i < n; i++) await run('blobs', 'readwrite', s => s.delete(id + ':' + i)).catch(() => {});
+        throw e;
+      }
       await ensureUrl(id);
       return { id };
     },
     async delete(id) {
+      const v = await run('blobs', 'readonly', s => s.get(id)).catch(() => null);
+      if (v && v.chunks) for (let i = 0; i < v.chunks; i++) await run('blobs', 'readwrite', s => s.delete(id + ':' + i));
       await run('blobs', 'readwrite', s => s.delete(id));
       const u = urls.get(id);
       if (u) { URL.revokeObjectURL(u); urls.delete(id); }
