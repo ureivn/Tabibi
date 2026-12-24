@@ -237,6 +237,11 @@ body.ro #tl li[data-edit]{cursor:default}
 #qday{flex:none;width:auto;min-width:0;border:2px solid var(--ink);border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:15px;padding:0 8px;color:var(--ink)}
 .chn{margin:10px 0 4px 12px;font-size:13px;font-weight:700;color:var(--sub)}
 .tlempty{list-style:none;margin:4px 0 10px}
+.tlhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tledit{min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:0 16px;cursor:pointer}
+.tledit[aria-pressed=true]{background:#1d2b33;border-color:#1d2b33;color:#fff}
+body.ro .tledit{display:none}
+body:not(.tledit-on) .tl>li.ins{display:none!important}
 .tl>li.ins{display:block;list-style:none;height:22px;margin:-6px 0;position:relative;box-shadow:none}
 .ins button{position:absolute;left:62px;top:50%;transform:translateY(-50%);width:44px;height:30px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
 .ins button span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid var(--line);color:var(--sub);font-size:14px;font-weight:700;line-height:1}
@@ -343,7 +348,7 @@ body.ro #tl li[data-edit]{cursor:default}
 .tl .c a{color:var(--now);font-weight:700}
 .tl .todo .c b{color:var(--sub)}
 </style>
-<h2 id="sec-tl">タイムライン</h2>
+<div class="tlhead"><h2 id="sec-tl">タイムライン</h2><button type="button" id="tlEdit" class="tledit" aria-pressed="false">編集</button></div>
 <form class="qadd" id="qadd"><select id="qday" aria-label="何日目の予定か" hidden></select><input id="qin" placeholder="例：20:30 のぞみ号" aria-label="時刻と内容"><button>追加</button></form>
 <p class="note tln">「時刻＋内容」の1行で追加できます。追加した予定をタップすると、のりばやメモを足せます。</p>
 <div class="tlact"><button id="addPlan" type="button">くわしく入力</button><button id="pasteBtn" type="button">メモから作る</button></div>
