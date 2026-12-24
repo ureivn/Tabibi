@@ -608,6 +608,8 @@ const cleanArr=(a,keys)=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!A
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
 if(f.size>2*1024*1024){toast('ファイルが大きすぎます');return}
 let d;try{d=JSON.parse(await f.text())}catch(err){toast('読み込めないファイルです');return}
+importData(d)});
+async function importData(d){
 if(!d||d.app!=='tabibi'||!Array.isArray(d.plan)){toast('Tabibiのバックアップではありません');return}
 const plan=cleanArr(d.plan,['k','id','ch','t','u','b','p','ph','tag','f','to','n','from','dest','pl','apl','seat','stops','who','addr','link']);
 const items=cleanArr(d.items,['id','name','cat','must','at','done']),money=cleanArr(d.money,['id','name','cat','yen','at','atl']),chs=cleanArr(d.chs,['n','ph','d']);
@@ -618,7 +620,15 @@ const nm=typeof d.name==='string'?d.name.slice(0,60):'旅行';
 const ok=await askModal(`「${nm}」を読み込みますか？`,'新しい旅として一覧に追加します。\nいまの旅はそのまま残ります。',[{label:'キャンセル',value:false},{label:'追加する',value:true}]);if(!ok)return;flush();const tid=newTid();S.tid=tid;NOTRIP=false;
 S.name=nm;S.place=typeof d.place==='string'?d.place.slice(0,60):'';if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||''))S.date=d.date;S.end=/^\d{4}-\d{2}-\d{2}$/.test(d.end||'')&&d.end>=S.date?d.end:S.date;S.who=typeof d.who==='string'?d.who.slice(0,40):'';
 S.plan=plan;if(chs&&chs.length)S.chs=chs;if(items)S.items=items;if(money)S.money=money;S.budget=typeof d.budget==='number'&&d.budget>=0?d.budget:null;
-save();closeSheet($('tsheet'));switchTrip(tid);toast('一覧に追加しました')});
+save();closeSheet($('tsheet'));switchTrip(tid);toast('一覧に追加しました');
+// 見本の旅が残っていたら、消すか聞く
+const sm=allTrips().filter(x=>/（見本）$/.test(x.name||'')&&x.tid!==tid);
+if(sm.length&&await askModal('見本の旅を消しますか？',`「${sm.map(x=>x.name).join('」「')}」は、最初に入っていた見本です。`,[{label:'残す',value:false},{label:'消す',value:true,danger:true}])){
+for(const x of sm){try{localStorage.removeItem(TK+x.tid);if(MDB)await MDB.doc('trips/'+x.tid).delete()}catch(e){}}toast('見本の旅を消しました')}}
+// 「#i=」のリンク：旅をまるごと受け取って、自分の旅として追加する（中身はリンクの中だけにある）
+async function openImport(){const code=location.hash.slice(3);history.replaceState(null,'',location.pathname+location.search);
+let d=null;try{d=await unpackTrip(code)}catch(e){}if(!d){toast('リンクを読み込めませんでした');return}
+if(!NOTRIP)pickStart();importData(d)}
 
 // ===== ホーム画面アプリ（オフライン・保存の保護） =====
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
@@ -876,6 +886,6 @@ const t=Object.assign({},v,{tid,ro:true,items:S.items,money:[],budget:null,ts0:v
 try{localStorage.setItem(TK+tid,JSON.stringify(t))}catch(e){toast('保存できませんでした');return}
 if(MDB)MDB.doc('trips/'+tid).set(t).catch(()=>{});S.tmp=false;S.view=null;switchTrip(tid,0);toast('一覧に保存しました')};
 
-addEventListener('hashchange',()=>{if(/^#t=/.test(location.hash))openShared()});
-start({});if(/^#t=/.test(location.hash))openShared();else if(NOTRIP)openList(true);else{drawWx('');loadWx();pickStart()}
+addEventListener('hashchange',()=>{if(/^#t=/.test(location.hash))openShared();else if(/^#i=/.test(location.hash))openImport()});
+start({});if(/^#i=/.test(location.hash)){if(NOTRIP)openList(true);openImport()}else if(/^#t=/.test(location.hash))openShared();else if(NOTRIP)openList(true);else{drawWx('');loadWx();pickStart()}
 }
