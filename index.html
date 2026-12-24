@@ -239,8 +239,8 @@ body.ro #tl li[data-edit]{cursor:default}
 .tlempty{list-style:none;margin:4px 0 10px}
 .tlhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tledit{min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:0 16px;cursor:pointer}
-.edit#tlEdit[aria-pressed=true]{background:#1d2b33;border-color:#1d2b33;color:#fff}
-#tlEdit{font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+.tlact .tlEditBtn{border-color:#00b4d8;background:#eaf8fc;color:#007a94}
+.tlact .tlEditBtn[aria-pressed=true]{background:#00b4d8;border-color:#00b4d8;color:#fff}
 body.ro #tlEdit{display:none}
 body:not(.tledit-on) .tl>li.ins{display:none!important}
 .tl>li.ins{display:block;list-style:none;height:22px;margin:-6px 0;position:relative;box-shadow:none}
@@ -352,9 +352,8 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 <h2 id="sec-tl">タイムライン</h2>
 <form class="qadd" id="qadd"><select id="qday" aria-label="何日目の予定か" hidden></select><input id="qin" placeholder="例：20:30 のぞみ号" aria-label="時刻と内容"><button>追加</button></form>
 <p class="note tln">「時刻＋内容」の1行で追加できます。追加した予定をタップすると、のりばやメモを足せます。</p>
-<div class="tlact"><button id="addPlan" type="button">くわしく入力</button><button id="pasteBtn" type="button">メモから作る</button></div>
+<div class="tlact"><button type="button" id="tlEdit" class="tlEditBtn" aria-pressed="false">＋ 間に足す</button><button id="pasteBtn" type="button">メモから作る</button><button id="addPlan" type="button">くわしく入力</button></div>
 <ol class="tl" id="tl"></ol>
-<button type="button" id="tlEdit" class="edit" aria-pressed="false">編集する</button>
 
 <style>
 .bag{background:var(--card);border:2.5px solid var(--sky);border-radius:22px;padding:14px 14px 6px;position:relative;margin-top:26px}
