@@ -76,8 +76,8 @@ if(r.k==='ev'){const pa=prevSt&&prevSt.t===r.f?prevSt.id:'';if(r.f)out.push({end
 if(r.to)out.push({end:ab(r,r.to),k:'予定中',ttl:r.b,big:hh(r.to),u:'まで',det:r.p||(r.who?`「${r.who}」といっしょ`:''),at:[r.id,pa],ph})}});
 out.sort((a,b)=>a.end.localeCompare(b.end));
 const ded=[];for(const e of out){const l=ded[ded.length-1];if(l&&l.end===e.end){const [keep,drop]=PR[e.k]>PR[l.k]?[e,l]:[l,e];if(keep.k==='予定中'&&drop.k==='次に乗る')keep.det=`そのあと ${drop.big}発 ${drop.ttl}`+(drop.plat?`（${drop.plat}）`:'');ded[ded.length-1]=keep}else ded.push(e)}
-const todo=P.filter(r=>!tOf(r)).length,lastPh=P.length?(P[P.length-1].ph||chPh(P[P.length-1].ch)):'home';
-if(!P.length)ded.push({end:null,k:'これから',ttl:'まだ予定がありません',big:'',u:'',det:'タイムラインの「追加」や「メモから作る」で入れられます',at:[],ph:'pre'});else{const noRet=!P.some(r=>(r.ph||chPh(r.ch))==='home');ded.push({end:null,k:todo||noRet?'まだ決まっていない予定':'おつかれさま',ttl:todo?`未定の予定が${todo}つあります`:noRet?'帰りの予定がまだありません':'予定はすべて終わりました',big:'',u:'',det:noRet&&!todo?'タイムラインの「帰り」から足せます':'',at:[],ph:lastPh})}
+const todo=P.filter(r=>r.k==='mv'&&!tOf(r)).length,lastPh=P.length?(P[P.length-1].ph||chPh(P[P.length-1].ch)):'home';
+if(!P.length)ded.push({end:null,k:'これから',ttl:'まだ予定がありません',big:'',u:'',det:'タイムラインの「追加」や「メモから作る」で入れられます',at:[],ph:'pre'});else{const noRet=!P.some(r=>(r.ph||chPh(r.ch))==='home');ded.push({end:null,k:todo||noRet?'まだ決まっていない予定':'おつかれさま',ttl:todo?`時刻の入っていない移動が${todo}つあります`:noRet?'帰りの予定がまだありません':'予定はすべて終わりました',big:'',u:'',det:noRet&&!todo?'タイムラインの「帰り」から足せます':'',at:[],ph:lastPh})}
 PH=ded}
 function buildSCN(){SCN=S.plan.filter(r=>r.id).map(r=>[r.id,(r.k==='mv'?r.n:r.b)+(tOf(r)?' '+(nDays()>1?(dayOfCh(r.ch)+1)+'日目 ':'')+hh(tOf(r)):''),ab(r,tOf(r))||''])}
 function fixChs(){const nd=nDays();let prev=0;
@@ -184,11 +184,11 @@ if(r.k!=='st'&&r.f&&r.to){if(n>=T(ab(r,r.to)))cls+=' done';else if(n>=T(ab(r,r.f
 else if(r.k==='st'&&r.t&&n>T(ab(r,r.t)))cls+=' done';
 if(!tOf(r))cls+=' todo';
 const ed=` data-edit="${E(r.id)}"`,pv=prev;prev=r;
-if(r.k==='st'){out+=`<li class="${cls}"${ed}><span class="t">${r.t?h(r.t):'未定'}</span><span class="rail"></span><div class="c"><b>${E(r.b)}</b>${r.p?`<p>${E(r.p)}</p>`:''}${r.addr?`<details><summary>住所・地図</summary><p>${E(r.addr)}</p>${/^https:/.test(r.link||'')?`<p><a href="${E(r.link)}">マップで開く</a></p>`:''}</details>`:''}${chips(r.id)}</div></li>`+insB(r);return}
-if(r.k==='ev'){out+=`<li class="${cls}"${ed}><span class="t">${r.f?h(r.f):'未定'}${r.to?`<small>〜${h(r.to)}</small>`:''}</span><span class="rail"></span><div class="c"><div class="evc"><b>${E(r.b)}</b>${here}${r.p?`<p>${E(r.p)}</p>`:''}${r.who?`<div class="who"><i>友</i>「${E(r.who)}」といっしょ</div>`:''}${chips(r.id)}</div></div></li>`+insB(r);return}
+if(r.k==='st'){out+=`<li class="${cls}"${ed}><span class="t">${r.t?h(r.t):''}</span><span class="rail"></span><div class="c"><b>${E(r.b)}</b>${r.p?`<p>${E(r.p)}</p>`:''}${r.addr?`<details><summary>住所・地図</summary><p>${E(r.addr)}</p>${/^https:/.test(r.link||'')?`<p><a href="${E(r.link)}">マップで開く</a></p>`:''}</details>`:''}${chips(r.id)}</div></li>`+insB(r);return}
+if(r.k==='ev'){out+=`<li class="${cls}"${ed}><span class="t">${r.f?h(r.f):''}${r.to?`<small>〜${h(r.to)}</small>`:''}</span><span class="rail"></span><div class="c"><div class="evc"><b>${E(r.b)}</b>${here}${r.p?`<p>${E(r.p)}</p>`:''}${r.who?`<div class="who"><i>友</i>「${E(r.who)}」といっしょ</div>`:''}${chips(r.id)}</div></div></li>`+insB(r);return}
 const dep=!isWalk(r)&&r.f&&!(pv&&pv.k==='st'&&pv.t===r.f);
 const st=r.stops&&r.stops.length?`<details><summary>停車駅 ${r.stops.length}駅</summary><ul>${r.stops.map(([s,t])=>`<li>${h(t)} ${E(s)}</li>`).join('')}</ul></details>`:'';
-out+=`<li class="${cls} ${isWalk(r)?'walk':'train'}"${ed}><span class="t">${dep?h(r.f)+'<small>発</small>':''}</span><span class="rail"></span><div class="c"><div class="mvc"><span class="mode">${E(r.tag||'移動')}</span>${r.from&&r.dest?`<span class="route">${E(r.from)} → ${E(r.dest)}</span>${r.n?`<span>${E(r.n)}</span>`:''}`:`<b>${E(r.n)}</b>`}${r.pl?`<span class="mplat">${E(r.pl)}</span>`:''}${here}${r.apl||r.seat?`<div>${r.apl?`<span class="aplat">着 ${E(r.apl)}</span>`:''}${r.seat?`<span class="seat">${E(r.seat)}</span>`:''}</div>`:''}${r.p?`<p>${E(r.p)}</p>`:''}${!r.f?'<p>時刻は未定</p>':''}</div>${st}${chips(r.id)}</div></li>`+insB(r)});
+out+=`<li class="${cls} ${isWalk(r)?'walk':'train'}"${ed}><span class="t">${dep?h(r.f)+'<small>発</small>':''}</span><span class="rail"></span><div class="c"><div class="mvc"><span class="mode">${E(r.tag||'移動')}</span>${r.from&&r.dest?`<span class="route">${E(r.from)} → ${E(r.dest)}</span>${r.n?`<span>${E(r.n)}</span>`:''}`:`<b>${E(r.n)}</b>`}${r.pl?`<span class="mplat">${E(r.pl)}</span>`:''}${here}${r.apl||r.seat?`<div>${r.apl?`<span class="aplat">着 ${E(r.apl)}</span>`:''}${r.seat?`<span class="seat">${E(r.seat)}</span>`:''}</div>`:''}${r.p?`<p>${E(r.p)}</p>`:''}</div>${st}${chips(r.id)}</div></li>`+insB(r)});
 $('tl').innerHTML=out}
 
 function itemBtn(i){return `<button class="it" data-id="${esc(i.id)}" aria-pressed="${!!i.done}"><span class="ck"></span>${dot(i.cat)}<span class="nm">${esc(i.name)}</span></button>`}
@@ -424,7 +424,7 @@ if(notes.length){const last=items[items.length-1];if(last)last.p=(last.p?last.p+
 return {items,chs,goods,skipped}}
 const kindL={st:'地点',mv:'移動',ev:'予定'};
 function showParsed(){const P=PARSED;if(!P)return;
-$('pprev').innerHTML=P.items.map(r=>`<li><i>${kindL[r.k]}</i><b>${r.k==='st'?(r.t?hh(r.t):'未定'):(r.f?hh(r.f):'未定')}</b><span>${esc(r.k==='mv'?(r.from||r.dest?`${r.from||'?'} → ${r.dest||'?'}　`:'')+r.n+(r.seat?' '+r.seat:'')+(r.to?` ${hh(r.to)}着`:''):r.b+(r.k==='ev'&&r.to?`（〜${hh(r.to)}）`:'')+(r.u?' '+r.u:''))}<br><small style="color:var(--sub)">章：${esc(r.ch)}${r.p?'　メモ：'+esc(r.p):''}</small></span></li>`).join('');
+$('pprev').innerHTML=P.items.map(r=>`<li><i>${kindL[r.k]}</i><b>${r.k==='st'?(r.t?hh(r.t):'—'):(r.f?hh(r.f):'—')}</b><span>${esc(r.k==='mv'?(r.from||r.dest?`${r.from||'?'} → ${r.dest||'?'}　`:'')+r.n+(r.seat?' '+r.seat:'')+(r.to?` ${hh(r.to)}着`:''):r.b+(r.k==='ev'&&r.to?`（〜${hh(r.to)}）`:'')+(r.u?' '+r.u:''))}<br><small style="color:var(--sub)">章：${esc(r.ch)}${r.p?'　メモ：'+esc(r.p):''}</small></span></li>`).join('');
 $('pinfo').textContent=P.items.length?`予定 ${P.items.length}件${P.goods.length?`・持ち物 ${P.goods.length}件`:''}を読み取りました${P.skipped?`（読み取れなかった行 ${P.skipped}）`:''}。内容を確かめてから追加してください。`:'予定を読み取れませんでした。時刻（例：15:30）が入った行があるか確かめてください。';
 $('pappend').hidden=!P.items.length;$('preplace').hidden=!P.items.length;repArm=false;$('preplace').textContent='置き換える'}
 $('pasteBtn').onclick=()=>{PARSED=null;$('pprev').innerHTML='';$('pinfo').textContent='';$('pappend').hidden=$('preplace').hidden=true;fillCh($('pmch'),curCh(),false);openSheet($('psheet'),$('pmemo'))};

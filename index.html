@@ -34,7 +34,7 @@ html,body{height:100%}body{overflow:hidden}
 .tlact button{min-height:40px;border-radius:999px;padding:0 14px;font:inherit;font-weight:700;font-size:14px;border:1.5px solid var(--line);background:#fff;color:#1d2b33;cursor:pointer}
 .tln{margin:6px 0 10px}
 .tl [data-edit]{cursor:pointer}
-.tl .todo .t{color:#c2412d;font-size:14px}
+.tl .todo .t{color:var(--sub)}
 .sheet{position:fixed;inset:0;background:#0c263066;z-index:30;display:flex;align-items:flex-end}
 .sheet[hidden]{display:none}
 .sbox{background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:22px 22px 0 0;max-height:90dvh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px #0003}
@@ -515,7 +515,7 @@ body.ro #tl li[data-edit]{cursor:default}
 <details class="more"><summary>くわしく（乗り物・座席）</summary><label class="fl">乗り物<select id="ptag"><option>電車</option><option>新幹線</option><option>地下鉄</option><option>バス</option><option>徒歩</option><option>飛行機</option><option>その他</option></select></label><label class="fl">座席<input id="pseat" placeholder="例：7号車 10番C席、自由席"></label></details></div>
 <div data-for="ev"><label class="fl">名前<input id="peb" placeholder="例：ライブ"></label><div class="row2"><label class="fl">開始<input type="text" data-time inputmode="numeric" autocomplete="off" placeholder="例：22:57" id="pef"></label><label class="fl">終了<input type="text" data-time inputmode="numeric" autocomplete="off" placeholder="例：22:57" id="peto"></label></div><label class="fl">一緒の人（任意）<input id="pwho" placeholder="例：友だち"></label></div>
 <label class="fl">メモ<input id="pp" placeholder="例：自由席は早めに列へ"></label>
-<p class="note">時刻は「22:57」のように入れます。日付をまたぐときは「24:02」のように24時以降で書けます。決まっていなければ空けておけば「未定」になります。</p>
+<p class="note">時刻は「22:57」のように入れます。日付をまたぐときは「24:02」のように24時以降で書けます。決まっていなければ空けておけます。</p>
 <p class="perr" id="perr" aria-live="polite"></p>
 <div class="sbtn"><button type="button" id="pdel" hidden>削除</button><button type="button" id="pcancel">やめる</button><button id="psave">保存</button></div>
 </form></div></div>
