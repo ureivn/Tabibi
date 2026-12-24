@@ -62,7 +62,8 @@ const isWalk=r=>/徒歩/.test(r.tag||'');
 const chPh=n=>(S.chs.find(c=>c.n===n)||{ph:'here'}).ph;
 const tOf=r=>r.k==='st'?r.t:r.f;
 function sortPlan(){const ci=n=>{const i=S.chs.findIndex(c=>c.n===n);return i<0?99:i};
-S.plan=S.plan.map((r,i)=>[r,i]).sort((a,b)=>ci(a[0].ch)-ci(b[0].ch)||((tOf(a[0])||'99:99').localeCompare(tOf(b[0])||'99:99'))||a[1]-b[1]).map(x=>x[0])}
+const key=new Map(),last={};S.plan.forEach(r=>{const t=tOf(r);if(t)last[r.ch]=t;key.set(r,t||last[r.ch]||'')});
+S.plan=S.plan.map((r,i)=>[r,i]).sort((a,b)=>ci(a[0].ch)-ci(b[0].ch)||key.get(a[0]).localeCompare(key.get(b[0]))||a[1]-b[1]).map(x=>x[0])}
 let PH=[],SCN=[];
 function buildPH(){const out=[],P=S.plan,PR={'予定中':6,'次に乗る':5,'乗車中':4,'やること':3,'次の予定':1,'移動':0};
 P.forEach((r,i)=>{const ph=r.ph||chPh(r.ch);
@@ -367,40 +368,71 @@ const pad=(h,m)=>h==='99'?'':String(+h).padStart(2,'0')+':'+m;
 const TRAIN=/(のぞみ|ひかり|こだま|さくら|みずほ|つばめ|はやぶさ|新幹線|号|線|バス|行き|行|快速|特急|電車|地下鉄|メトロ)/;
 function guessTag(x){return /新幹線|のぞみ|ひかり|こだま|さくら|みずほ|はやぶさ/.test(x)?'新幹線':/バス/.test(x)?'バス':/地下鉄|メトロ|東山線|御堂筋/.test(x)?'地下鉄':/徒歩|歩く/.test(x)?'徒歩':/飛行機|便/.test(x)?'飛行機':'電車'}
 function guessPh(n){return /帰/.test(n)?'home':/前|準備/.test(n)?'pre':/行き|往路/.test(n)?'go':'here'}
-function parseMemo(txt,defCh){const items=[],chs=[],goods=[];let ch=defCh,mode='plan',pend=null,skipped=0,id=Date.now(),notes=[];
+// メモを予定に変える。時刻のない行も、ひとつずつの予定として順番どおりに残す
+// ・「到着次第」「〜終了後」のような行 → 次の予定のメモ
+// ・「あれば」「できれば」「※」で始まる行 → ひとつ前の予定のメモ
+// ・「栄駅〜名古屋駅」だけの行 → 次の移動の出発駅・到着駅
+function parseMemo(txt,defCh){const items=[],chs=[],goods=[];let ch=defCh,mode='plan',pend=null,skipped=0,id=Date.now(),notes=[],route=null;
 const J=(a,b)=>!a?b:!b?a:/[^\x00-\x7f]$/.test(a)&&/^[^\x00-\x7f]/.test(b)?a+b:a+' '+b;
-const push=it=>{if(notes.length){it.p=notes.join('・')+(it.p?'・'+it.p:'');notes=[]}items.push(it)};
+let exp=false;const push=it=>{if(notes.length){it.p=notes.join('・')+(it.p?'・'+it.p:'');notes=[]}if(exp)it.exp=true;items.push(it);return it};
 const nid=()=>'q'+(id++);
+const st=x=>x.replace(/駅$/,'').trim();
+const RT=/^(.{1,10}?)駅?\s*[〜~～ー\-→]\s*(.{1,10}?)駅?(?:へ向かう|へ|まで)?$/;
+const seatOf=x=>{const m=x.match(/(自由席|指定席|グリーン車|\d+号車\s*\d+番?[A-E]?席?)/);return m?m[1]:''};
+const isMv=x=>!/までの|探す|買う|食べる|見る/.test(x)&&(TRAIN.test(x)||/線|乗る|乗車|乗り換え|新幹線/.test(x));
+function mkMv(text,t,from){let n=text,dest='',fr=from||'';const r=n.match(/(\S{1,10}?)駅?\s*[〜~～→]\s*(\S{1,10}?)駅?(?:へ向かう|へ|まで)?(?=\s|$)/);
+if(r){fr=fr||st(r[1]);dest=st(r[2]);n=n.replace(r[0],' ')}
+const fm=n.match(/(\S{1,10}?)駅?発/);if(fm){fr=fr||st(fm[1]);n=n.replace(fm[0],' ')}
+const seat=seatOf(n);if(seat)n=n.replace(seat,' ');
+n=n.replace(/に?(乗る|乗車|乗り換え)/g,' ').replace(/\s+/g,' ').replace(/^に\s*/,'').trim()||'移動';
+if(route){fr=fr||route[0];dest=dest||route[1];route=null}
+const mv={k:'mv',id:nid(),ch,tag:guessTag(text),f:t||'',to:'',n};if(fr)mv.from=fr;if(dest)mv.dest=dest;if(seat)mv.seat=seat;
+const pl=text.match(/(\d+[・,]?\d*番(?:線|のりば))/);if(pl)mv.pl=pl[1];return mv}
 for(let raw of txt.split(/\r?\n/)){let l=raw.replace(/^[\s◦•・\-*|｜📌￼▪︎●○]+/u,'').replace(/[\s　]+/g,' ').trim();if(!l||/^\|+$/.test(l))continue;
-const hd=l.match(/^(?:#+\s*|■\s*|【)(.+?)】?$/)||(/^(行き|帰り|現地|往路|復路|出発前|\d日目)$/.test(l)?[l,l]:null);
 if(/^持ち物$/.test(l)){mode='items';continue}
-if(hd){ch=hd[1].trim();mode='plan';if(!chs.find(c=>c.n===ch))chs.push({n:ch,ph:guessPh(ch)});continue}
+// 【帰り】の新幹線 → 章は「帰り」
+const hb=l.match(/^【([^】]+)】/);
+const hd=hb?[l,hb[1]]:(l.match(/^(?:#+\s*|■\s*)(.+)$/)||(/^(行き|帰り|現地|往路|復路|出発前|\d日目)$/.test(l)?[l,l]:null));
+if(hd){ch=hd[1].trim();exp=true;mode='plan';if(!chs.find(c=>c.n===ch))chs.push({n:ch,ph:guessPh(ch)});continue}
 if(mode==='items'&&!TM.test(l)){goods.push(l);continue}
 mode='plan';
 const rg=l.match(/(99|\d{1,2})[:：](\d{2})\s*[-〜~～]\s*(99|\d{1,2})[:：](\d{2})\s*(.*)/);
 if(rg){const b=(l.slice(0,rg.index)+' '+rg[5]).trim()||'予定';push({k:'ev',id:nid(),ch,f:pad(rg[1],rg[2]),to:pad(rg[3],rg[4]),b});pend=null;continue}
 const m=l.match(TM);
-if(!m){notes.push(l);continue}
+if(!m){
+if(l.length<=14&&/(次第|終了後|のあと|の後|以降|ごろ|頃)$/.test(l)){notes.push(l);continue}
+if(/^(あれば|できれば|余裕があれば|もし|※)/.test(l)){const last=items[items.length-1];if(last)last.p=(last.p?last.p+'・':'')+l;else notes.push(l);continue}
+const r=l.match(RT);if(r&&!isMv(l)){route=[st(r[1]),st(r[2])];continue}
+if(isMv(l)){push(mkMv(l,'',''));pend=null;continue}
+push({k:'ev',id:nid(),ch,f:'',to:'',b:l});pend=null;continue}
 const t=pad(m[1],m[2]),before=l.slice(0,m.index).trim(),after=l.slice(m.index+m[0].length).trim();
 const pre=/[〜~～]$/.test(before),b0=before.replace(/[〜~～]$/,'').trim();
 let rest=after.replace(/^(発|着|までに|まで)\s*/,'').trim(),suf=(after.match(/^(発|着|までに|まで)/)||[''])[0];
 const txt2=J(b0,rest);
-if(suf==='着'&&pend&&!pend.to){pend.to=t;pend.dest=txt2;pend=null;continue}
-if(pre||suf==='までに'||suf==='まで'||/までに/.test(rest)){push({k:'st',id:nid(),ch,t,b:txt2.replace(/までに/,'').trim()||'出発',u:'までに'});pend=null;continue}
-if(suf==='発'||TRAIN.test(rest)){const n=suf==='発'&&rest&&!TRAIN.test(rest)?rest+'発':(rest||b0||'移動');const mv={k:'mv',id:nid(),ch,tag:guessTag(n),f:t,to:'',n};const pl=n.match(/(\d+号車\s*\d+番?[A-E]席|\d+[・,]?\d*番(?:線|のりば))/);if(pl)mv.pl=pl[1];if(b0)mv.p=b0+'から';push(mv);pend=mv;continue}
+if(suf==='着'&&pend&&!pend.to){pend.to=t;if(!pend.dest)pend.dest=st(txt2);pend=null;continue}
+if(pre||suf==='までに'||suf==='まで'||/までに/.test(rest)){if(!/乗る/.test(l)){push({k:'st',id:nid(),ch,t,b:txt2.replace(/までに/,'').trim()||'出発',u:'までに'});pend=null;continue}}
+if(suf==='発'||isMv(l)){
+// 「名古屋19:03 ひかり721号」→ 名古屋 を出発駅に
+const from=suf==='発'?st(b0):(!isMv(b0)&&b0&&b0.length<=8?st(b0):'');
+const text=suf==='発'?rest:(from?rest:J(b0,rest));
+const mv=push(mkMv(text||'移動',t,from));pend=mv;continue}
 push({k:'st',id:nid(),ch,t,b:txt2||(suf==='着'?'到着':'地点')});pend=null}
 if(notes.length){const last=items[items.length-1];if(last)last.p=(last.p?last.p+'・':'')+notes.join('・');else skipped+=notes.length}
 return {items,chs,goods,skipped}}
 const kindL={st:'地点',mv:'移動',ev:'予定'};
 function showParsed(){const P=PARSED;if(!P)return;
-$('pprev').innerHTML=P.items.map(r=>`<li><i>${kindL[r.k]}</i><b>${r.k==='st'?(r.t?hh(r.t):'未定'):(r.f?hh(r.f):'未定')}</b><span>${esc(r.k==='mv'?r.n+(r.to||r.dest?` → ${r.to?hh(r.to):'未定'} ${r.dest||''}`:''):r.b+(r.k==='ev'&&r.to?`（〜${hh(r.to)}）`:'')+(r.u?' '+r.u:''))}<br><small style="color:var(--sub)">章：${esc(r.ch)}${r.p?'　メモ：'+esc(r.p):''}</small></span></li>`).join('');
+$('pprev').innerHTML=P.items.map(r=>`<li><i>${kindL[r.k]}</i><b>${r.k==='st'?(r.t?hh(r.t):'未定'):(r.f?hh(r.f):'未定')}</b><span>${esc(r.k==='mv'?(r.from||r.dest?`${r.from||'?'} → ${r.dest||'?'}　`:'')+r.n+(r.seat?' '+r.seat:'')+(r.to?` ${hh(r.to)}着`:''):r.b+(r.k==='ev'&&r.to?`（〜${hh(r.to)}）`:'')+(r.u?' '+r.u:''))}<br><small style="color:var(--sub)">章：${esc(r.ch)}${r.p?'　メモ：'+esc(r.p):''}</small></span></li>`).join('');
 $('pinfo').textContent=P.items.length?`予定 ${P.items.length}件${P.goods.length?`・持ち物 ${P.goods.length}件`:''}を読み取りました${P.skipped?`（読み取れなかった行 ${P.skipped}）`:''}。内容を確かめてから追加してください。`:'予定を読み取れませんでした。時刻（例：15:30）が入った行があるか確かめてください。';
 $('pappend').hidden=!P.items.length;$('preplace').hidden=!P.items.length;repArm=false;$('preplace').textContent='置き換える'}
 $('pasteBtn').onclick=()=>{PARSED=null;$('pprev').innerHTML='';$('pinfo').textContent='';$('pappend').hidden=$('preplace').hidden=true;fillCh($('pmch'),curCh(),false);openSheet($('psheet'),$('pmemo'))};
 $('pparse').onclick=()=>{PARSED=parseMemo($('pmemo').value,$('pmch').value);showParsed()};
 function mergeParsed(replace){const P=PARSED;if(!P)return;
-if(replace){const used=[...new Set(P.items.map(r=>r.ch))];S.chs=used.map(n=>S.chs.find(c=>c.n===n)||P.chs.find(c=>c.n===n)||{n,ph:guessPh(n)});S.plan=P.items}
-else{for(const c of P.chs)if(!S.chs.find(x=>x.n===c.n))S.chs.push(c);S.plan=S.plan.concat(P.items)}
+if(replace){P.items.forEach(r=>delete r.exp);const used=[...new Set(P.items.map(r=>r.ch))];S.chs=used.map(n=>S.chs.find(c=>c.n===n)||P.chs.find(c=>c.n===n)||{n,ph:guessPh(n)});S.plan=P.items}
+else{for(const c of P.chs)if(!S.chs.find(x=>x.n===c.n))S.chs.push(c);
+const d0=nDays()>1?+$('qday').value||0:dayOfCh($('pmch').value),it=P.items;
+it.forEach(r=>{if(!r.exp&&tOf(r))r.ch=chFor(tOf(r),d0)});
+{let pv=null;const fix=r=>!r.exp&&!tOf(r);it.forEach(r=>{if(fix(r)){if(pv)r.ch=pv}else pv=r.ch});let nx=null;for(let i=it.length-1;i>=0;i--){const r=it[i];if(fix(r)&&!it.slice(0,i).some(x=>!fix(x))&&nx)r.ch=nx;if(!fix(r))nx=r.ch}}
+it.forEach(r=>delete r.exp);S.plan=S.plan.concat(it)}
 for(const g of P.goods)if(!S.items.find(i=>i.name===g))S.items.push({id:'g'+Date.now()+Math.random().toString(36).slice(2,6),name:g,cat:'need'});
 savePlan();all();snap();closeSheet($('psheet'));$('pmemo').value=''}
 $('pappend').onclick=()=>mergeParsed(false);
@@ -719,11 +751,11 @@ for(const id of (WZF[WZS]||[]))if(/F$|T$/.test(id)&&nT($(id).value)===null)retur
 if(WZS===2||WZS===4){const m=wzMv(WZS===2?'go':'ret');if(m.f&&m.to&&m.to<m.f)return '着く時刻が出る時刻より前です（夜中をまたぐときは「25:10」のように）'}
 return ''}
 function wzReset(){for(const k in WZF)WZF[k].forEach(id=>{$(id).value=''});document.querySelectorAll('.wzchips [data-tag]').forEach(b=>b.setAttribute('aria-pressed','false'));$('wzIn').hidden=true;
-WZX.go=WZX.ret=null;document.querySelectorAll('#wiz [data-rt]').forEach(b=>{b.open=false;b.querySelector('[data-rtmsg]').textContent='';b.querySelector('[data-rttx]').value=''});$('wzS').value=todayJ();$('wzE').value=todayJ();const a=allTrips().sort((p,q)=>q.date.localeCompare(p.date));
+WZX.go=WZX.ret=null;document.querySelectorAll('#wiz [data-rt]').forEach(b=>{b.open=false;b.querySelector('[data-rtmsg]').textContent='';b.querySelector('[data-rttx]').value=''});$('wzS').value=todayJ();$('wzE').value=todayJ();delete $('wzE').dataset.set;const a=allTrips().sort((p,q)=>q.date.localeCompare(p.date));
 $('wzCopy').innerHTML='<option value="">持ち物をコピーしない</option>'+a.map((x,i)=>`<option value="${esc(x.tid)}"${i===0?' selected':''}>「${esc(x.name)}」からコピー（${(x.items||[]).length}個）</option>`).join('');WZS=0}
 $('tlNew').onclick=()=>{wzReset();openSheet($('wiz'),null);wzShow()};
-$('wzS').addEventListener('change',()=>{if(!$('wzE').value||$('wzE').value<$('wzS').value)$('wzE').value=$('wzS').value;wzLen()});
-$('wzE').addEventListener('change',wzLen);
+$('wzS').addEventListener('change',()=>{if(!$('wzE').dataset.set||!$('wzE').value||$('wzE').value<$('wzS').value)$('wzE').value=$('wzS').value;wzLen()});
+$('wzE').addEventListener('change',()=>{$('wzE').dataset.set='1';wzLen()});
 $('wiz').addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet($('wiz'))});
 $('wzBack').onclick=()=>{const L=wzList(),i=L.indexOf(WZS);if(i<=0){closeSheet($('wiz'));return}WZS=L[i-1];wzShow()};
 $('wzSkip').onclick=()=>{(WZF[WZS]||[]).forEach(id=>{if(id!=='wzName')$(id).value=''});if(WZS===3){document.querySelectorAll('[data-chips=in] [data-tag]').forEach(b=>b.setAttribute('aria-pressed','false'));$('wzIn').hidden=true}if(WZS===2||WZS===4)WZX[WZS===2?'go':'ret']=null;if(WZS===2||WZS===4)document.querySelectorAll(`[data-chips="${WZS===2?'go':'ret'}"] [data-tag]`).forEach(b=>b.setAttribute('aria-pressed','false'));
