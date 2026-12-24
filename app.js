@@ -164,19 +164,22 @@ const chips=id=>S.items.filter(i=>atOf(i).includes(id)).map(i=>`<span class="chi
 const PHN={go:'行き',here:'現地',home:'帰り',pre:'出発前'},plain=c=>['行き','現地','帰り'].includes(c.n)||/^\d+日目$/.test(c.n);
 const F=[];S.chs.forEach(c=>{const rs=S.plan.filter(r=>r.ch===c.n);if(rs.length)rs.forEach(r=>F.push({r,c}));else if(!S.chs.some(o=>o!==c&&(o.d||0)===(c.d||0)&&(o.ph||'here')===(c.ph||'here')&&S.plan.some(r=>r.ch===o.n)))F.push({c,empty:true})});
 const endT=r=>r.k==='st'?r.t:(r.to||r.f),isDone=r=>{const e=endT(r);return !!e&&n>=T(ab(r,e))};
-// 旅行中は、終わった予定をまとめてたたむ
-const t0=todayJ(),going=S.date<=t0&&t0<=(S.end||S.date);let k=0;if(going)while(k<F.length&&!F[k].empty&&isDone(F[k].r))k++;
-const fold=going&&k>=3,folded=fold&&!S.open?.__done;
-let out='';if(fold){const a=F[0].r,b=F[k-1].r;out+=folded?`<li class="chx"><button data-ch="__done"><span><b>済み</b>　${h(tOf(a))}〜${h(endT(b))}（${k}件）</span><span>ひらく ▸</span></button></li>`:`<li class="chx"><button data-ch="__done"><span><b>済み</b>　${k}件</span><span>たたむ ▴</span></button></li>`}
-let lastD=-1,lastC=null,prev=null;
-F.forEach((x,idx)=>{if(folded&&idx<k){prev=x.r||prev;lastC=x.c;return}
-const c=x.c,d=c.d||0,ph=c.ph||'here';
+// 章ごとにたためる。終わった章は、はじめからたたんでおく
+const chInfo=new Map();S.chs.forEach(c=>{const rs=S.plan.filter(r=>r.ch===c.n);if(!rs.length)return;const ts=rs.map(tOf).filter(Boolean).sort(),es=rs.map(endT).filter(Boolean).sort();
+chInfo.set(c,{rs,done:rs.every(r=>!tOf(r)||isDone(r))&&rs.some(r=>tOf(r)),a:ts[0],z:es[es.length-1]})});
+const opened=c=>{const i=chInfo.get(c),k=S.tid+'|'+c.n;return S.open&&k in S.open?S.open[k]:!(i&&i.done)};
+const tog=(c,o)=>`<button type="button" class="chtog" data-ch="${E(c.n)}">${o?'たたむ ▴':'ひらく ▸'}</button>`;
+let out='',lastD=-1,lastC=null,prev=null,skip=null;
+F.forEach((x,idx)=>{const c=x.c,d=c.d||0,ph=c.ph||'here';
 if(MD&&d!==lastD)out+=`<li class="dayh">${d+1}日目 <small>${dateOf(d)}</small></li>`;
-if(c!==lastC){const phChanged=!lastC||(lastC.ph||'here')!==ph||(MD&&d!==lastD&&!plain(c));
+if(skip===c){lastD=d;prev=x.r||prev;return}
+if(c!==lastC&&!x.empty&&!opened(c)){const i=chInfo.get(c);out+=`<li class="chx ph-${ph}"><button data-ch="${E(c.n)}"><span><b>${E(c.n)}</b>　${i.done?'済み ':''}${i.a?h(i.a)+'〜'+h(i.z||i.a):i.rs.length+'件'}</span><span>ひらく ▸</span></button></li>`;
+skip=c;lastC=c;lastD=d;prev=i.rs[i.rs.length-1];return}
+if(c!==lastC){const T0=x.empty?'':tog(c,true);const phChanged=!lastC||(lastC.ph||'here')!==ph||(MD&&d!==lastD&&!plain(c));
 if(phChanged){let lab=PHN[ph]||c.n;if(ph==='here'&&prev&&prev.k==='mv'&&prev.dest&&(lastC&&lastC.ph==='go'))lab=`${prev.to?h(prev.to)+' ':''}${E(prev.dest)}に着いたら、ここから現地`;
 else if(ph==='home'&&lastC)lab='ここから帰り';if(!plain(c))lab+=`・${E(c.n)}`;
-if(!(MD&&d!==lastD&&ph==='here'&&plain(c)&&lastC&&lastC.ph==='here'))out+=`<li class="phm ph-${ph}"><span>${lab}</span></li>`}
-else if(!plain(c))out+=`<li class="chn">${E(c.n)}</li>`}
+if(!(MD&&d!==lastD&&ph==='here'&&plain(c)&&lastC&&lastC.ph==='here'))out+=`<li class="phm ph-${ph}"><span>${lab}</span>${T0}</li>`;else if(T0)out+=`<li class="chn">${E(c.n)} ${T0}</li>`}
+else out+=`<li class="chn">${E(c.n)} ${T0}</li>`}
 lastD=d;lastC=c;
 if(x.empty){out+=`<li class="tlempty"><button type="button" data-addch="${E(c.n)}">＋ ここに予定を足す</button></li>`;return}
 const r=x.r;let cls=r.k+' ph-'+(r.ph==='pre'?'pre':ph),here='';
@@ -254,7 +257,7 @@ if(ASSETS&&MDB&&!$('rvst').textContent.startsWith('アップロード'))$('rvst'
 }
 const carOf=k=>document.querySelector(`.car[data-car="${CSS.escape(k)}"]`);
 const carIdx=c=>c?Math.round(c.scrollLeft/Math.max(1,c.clientWidth)):0;
-const carGo=(k,d)=>{const c=carOf(k);if(!c)return;const i=Math.max(0,Math.min(c.children.length-1,carIdx(c)+d));c.scrollTo({left:i*c.clientWidth,behavior:RM0.matches?'auto':'smooth'})};
+const carGo=(k,d)=>{const c=carOf(k);if(!c)return;const L=c.children.length,i=(carIdx(c)+d+L)%L;c.scrollTo({left:i*c.clientWidth,behavior:RM0.matches?'auto':'smooth'})};
 (async()=>{
 const tm=setTimeout(()=>{if(!MDB)$('rvst').textContent='読み込みに時間がかかっています…'},10000);
 try{const st=await window.TabiStore?.ready;ASSETS=st?st.assets:null;MDB=st?st.db:null}catch(e){}
@@ -478,7 +481,7 @@ const it=e.target.closest('.it');if(it){const i=S.items.find(x=>x.id===it.datase
 const m=e.target.closest('[data-must]');if(m){const i=S.items.find(x=>x.id===m.dataset.must);i.must=!i.must;save();drawItems();drawEd();snap();return}
 const d=e.target.closest('[data-del]');if(d){const i=S.items.findIndex(x=>x.id===d.dataset.del);if(i<0)return;const r=S.items[i];S.items.splice(i,1);save();all();snap();toast(`「${r.name}」を削除しました`,()=>{S.items.splice(i,0,r);save();all();snap()});return}
 const pk=e.target.closest('[data-peek]');if(pk){S.peek=+pk.dataset.peek===S.peek?null:+pk.dataset.peek;drawNext();return}
-const chb=e.target.closest('[data-ch]');if(chb){S.open=S.open||{};S.open[chb.dataset.ch]=!S.open[chb.dataset.ch];drawTL();return}
+const chb=e.target.closest('[data-ch]');if(chb){const c=S.chs.find(x=>x.n===chb.dataset.ch);S.open=S.open||{};const k=S.tid+'|'+chb.dataset.ch,li=chb.closest('li'),was=!li.classList.contains('chx');S.open[k]=!was;drawTL();return}
 const md=e.target.closest('[data-mdel]');if(md){const i=S.money.findIndex(x=>x.id===md.dataset.mdel);if(i<0)return;const r=S.money[i];S.money.splice(i,1);save();drawMoney();snap();toast('使った金額を削除しました',()=>{S.money.splice(i,0,r);save();drawMoney();snap()});return}
 const t=e.target.closest('#tabs button');if(t){goto(+t.dataset.i);return}
 });
