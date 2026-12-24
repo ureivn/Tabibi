@@ -431,7 +431,7 @@ $('pasteBtn').onclick=()=>{PARSED=null;$('pprev').innerHTML='';$('pinfo').textCo
 $('pparse').onclick=()=>{PARSED=parseMemo($('pmemo').value,$('pmch').value);showParsed()};
 let INSAT=null;
 // 「編集」を押したときだけ、行のあいだに＋を出す
-$('tlEdit').onclick=()=>{const on=!document.body.classList.contains('tledit-on');document.body.classList.toggle('tledit-on',on);$('tlEdit').setAttribute('aria-pressed',String(on));$('tlEdit').textContent=on?'完了':'＋ 間に足す';if(on)toast('タイムラインの＋を押すと、そこに予定を足せます')};
+$('tlEdit').onclick=()=>{const on=!document.body.classList.contains('tledit-on');document.body.classList.toggle('tledit-on',on);$('tlEdit').setAttribute('aria-pressed',String(on));$('tlEdit').textContent=on?'完了':'編集する';if(on)toast('＋を押すと、そこに予定を足せます')};
 function openIns(id){const r=S.plan.find(x=>x.id===id);if(!r)return;INSAT=id;$('iin').value='';
 $('isT').textContent=`「${(r.k==='mv'?(r.from&&r.dest?r.from+' → '+r.dest:r.n):r.b)||'予定'}」のあとに足す`;openSheet($('isheet'),$('iin'))}
 $('iform').addEventListener('submit',e=>{e.preventDefault();const v=$('iin').value.trim();if(!v)return;const at=S.plan.find(x=>x.id===INSAT);if(!at){closeSheet($('isheet'));return}
@@ -625,7 +625,7 @@ try{navigator.storage?.persist?.()}catch(e){}
 // ===== 旅の一覧 =====
 function mine(m){return (m.trip||LEG)===S.tid}
 function newTid(){return 't'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function switchTrip(tid,page){flush();document.body.classList.remove('tledit-on');$('tlEdit').setAttribute('aria-pressed','false');$('tlEdit').textContent='＋ 間に足す';const v=readTrip(tid);if(!v)return;NOTRIP=false;applyTrip(v);try{localStorage.setItem('tabibi-cur',tid)}catch(e){}
+function switchTrip(tid,page){flush();document.body.classList.remove('tledit-on');$('tlEdit').setAttribute('aria-pressed','false');$('tlEdit').textContent='編集する';const v=readTrip(tid);if(!v)return;NOTRIP=false;applyTrip(v);try{localStorage.setItem('tabibi-cur',tid)}catch(e){}
 S.peek=null;S.demo=false;S.edit=false;$('demo').checked=false;$('budi').value=S.budget!=null?S.budget:'';EDM=null;MEM=ALLMEM.filter(mine);WXD=null;
 all();drawMem();drawWx('');loadWx();closeList();
 const pg=page!=null?page:0;setTimeout(()=>{PG.scrollTo({left:pg*PG.clientWidth});P1.scrollTo({top:0})},0)}
