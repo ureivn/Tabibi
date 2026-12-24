@@ -626,7 +626,7 @@ function newTid(){return 't'+Date.now().toString(36)+Math.random().toString(36).
 function switchTrip(tid,page){flush();const v=readTrip(tid);if(!v)return;NOTRIP=false;applyTrip(v);try{localStorage.setItem('tabibi-cur',tid)}catch(e){}
 S.peek=null;S.demo=false;S.edit=false;$('demo').checked=false;$('budi').value=S.budget!=null?S.budget:'';EDM=null;MEM=ALLMEM.filter(mine);WXD=null;
 all();drawMem();drawWx('');loadWx();closeList();
-const pg=page!=null?page:((S.end||S.date)<todayJ()?2:0);setTimeout(()=>{PG.scrollTo({left:pg*PG.clientWidth});P1.scrollTo({top:0})},0)}
+const pg=page!=null?page:0;setTimeout(()=>{PG.scrollTo({left:pg*PG.clientWidth});P1.scrollTo({top:0})},0)}
 const dlab=ds=>{const d=new Date(ds+'T12:00:00+09:00');return `${d.getMonth()+1}/${d.getDate()}<small>（${WD[d.getDay()]}）</small>`};
 function drawList(){const t=todayJ(),a=allTrips().map(x=>x.tid===S.tid&&!NOTRIP?tripData():x);
 const up=a.filter(x=>(x.end||x.date)>=t).sort((p,q)=>p.date.localeCompare(q.date)),past=a.filter(x=>(x.end||x.date)<t).sort((p,q)=>q.date.localeCompare(p.date));
