@@ -237,6 +237,10 @@ body.ro #tl li[data-edit]{cursor:default}
 #qday{flex:none;width:auto;min-width:0;border:2px solid var(--ink);border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:15px;padding:0 8px;color:var(--ink)}
 .chn{margin:10px 0 4px 12px;font-size:13px;font-weight:700;color:var(--sub)}
 .tlempty{list-style:none;margin:4px 0 10px}
+.tl>li.ins{display:block;list-style:none;height:22px;margin:-6px 0;position:relative;box-shadow:none}
+.ins button{position:absolute;left:62px;top:50%;transform:translateY(-50%);width:44px;height:30px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.ins button span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid var(--line);color:var(--sub);font-size:14px;font-weight:700;line-height:1}
+.ins button:active span,.ins button:focus-visible span{border-color:#00b4d8;color:#007a94}
 #tl li[data-edit]>.c{position:relative;padding-right:30px}
 #tl li[data-edit]>.c::after{content:'✎'/'';position:absolute;right:4px;top:2px;font-size:15px;line-height:1;color:var(--sub);opacity:.85}
 #tl li.done[data-edit]>.c::after{opacity:.6}
@@ -529,6 +533,11 @@ body.ro #tl li[data-edit]{cursor:default}
 <p class="note" id="dmt"></p>
 <p class="note">時刻とのりばは、自分で調べて入れた予定です。遅れや運休は反映されないので、当日は運行情報も確認してください。</p>
 </section></div></div>
+<div class="sheet" id="isheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="isT">
+<h3 id="isT">ここに足す</h3>
+<form id="iform"><textarea id="iin" rows="4" aria-label="足す予定" placeholder="例：ダンガンロンパ展&#10;矢場とん本店"></textarea>
+<p class="note">1行に1つずつ書けます。時刻はなくてもOKです。時刻を書いたときは、時刻の順の場所に入ります。</p>
+<div class="sbtn"><button type="button" id="icancel">やめる</button><button>足す</button></div></form></div></div>
 <div class="sheet" id="psheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="psT">
 <h3 id="psT">メモから予定を作る</h3>
 <p class="note">いつものメモをそのまま貼り付けてください。「15:30 解散」「20:30発 のぞみ号」「22:57着 新大阪」「16:00〜17:00 物販」「〜20:10 東京駅へ」のような行を読み取ります。「行き」「帰り」や【】で囲んだ行は章に、「持ち物」の下の行は持ち物になります。</p>
