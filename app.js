@@ -426,15 +426,20 @@ $('pinfo').textContent=P.items.length?`予定 ${P.items.length}件${P.goods.leng
 $('pappend').hidden=!P.items.length;$('preplace').hidden=!P.items.length;repArm=false;$('preplace').textContent='置き換える'}
 $('pasteBtn').onclick=()=>{PARSED=null;$('pprev').innerHTML='';$('pinfo').textContent='';$('pappend').hidden=$('preplace').hidden=true;fillCh($('pmch'),curCh(),false);openSheet($('psheet'),$('pmemo'))};
 $('pparse').onclick=()=>{PARSED=parseMemo($('pmemo').value,$('pmch').value);showParsed()};
+let MERGED=[0,0];
 function mergeParsed(replace){const P=PARSED;if(!P)return;
 if(replace){P.items.forEach(r=>delete r.exp);const used=[...new Set(P.items.map(r=>r.ch))];S.chs=used.map(n=>S.chs.find(c=>c.n===n)||P.chs.find(c=>c.n===n)||{n,ph:guessPh(n)});S.plan=P.items}
 else{for(const c of P.chs)if(!S.chs.find(x=>x.n===c.n))S.chs.push(c);
 const d0=nDays()>1?+$('qday').value||0:dayOfCh($('pmch').value),it=P.items;
 it.forEach(r=>{if(!r.exp&&tOf(r))r.ch=chFor(tOf(r),d0)});
 {let pv=null;const fix=r=>!r.exp&&!tOf(r);it.forEach(r=>{if(fix(r)){if(pv)r.ch=pv}else pv=r.ch});let nx=null;for(let i=it.length-1;i>=0;i--){const r=it[i];if(fix(r)&&!it.slice(0,i).some(x=>!fix(x))&&nx)r.ch=nx;if(!fix(r))nx=r.ch}}
-it.forEach(r=>delete r.exp);S.plan=S.plan.concat(it)}
+it.forEach(r=>delete r.exp);
+// 同じ予定がすでにあれば、足さずに中身を新しくする（同じメモを何度読み込んでも二重にならない）
+const nm=r=>String(r.k==='mv'?r.n:r.b||'').replace(/[\s　・]/g,'').replace(/駅/g,''),same=(a,b)=>a.k===b.k&&(tOf(a)||'')===(tOf(b)||'')&&(nm(a)===nm(b)||(a.k==='mv'&&!!tOf(a)));
+let up=0;const add=[];it.forEach(r=>{const x=S.plan.find(y=>same(y,r));if(x){const keep={id:x.id,ch:x.ch};Object.assign(x,r,keep);up++}else add.push(r)});
+S.plan=S.plan.concat(add);MERGED=[add.length,up]}
 for(const g of P.goods)if(!S.items.find(i=>i.name===g))S.items.push({id:'g'+Date.now()+Math.random().toString(36).slice(2,6),name:g,cat:'need'});
-savePlan();all();snap();closeSheet($('psheet'));$('pmemo').value=''}
+savePlan();all();snap();closeSheet($('psheet'));$('pmemo').value='';if(!replace)toast(MERGED[1]?`${MERGED[0]}件を追加、${MERGED[1]}件はすでにあったので更新しました`:`${MERGED[0]}件を追加しました`)}
 $('pappend').onclick=()=>mergeParsed(false);
 $('preplace').onclick=async()=>{if(await confirmModal('いまの予定と置き換えますか？','今入っている予定は消えて、読み取った予定だけになります。','置き換える'))mergeParsed(true)};
 $('pcancel2').onclick=()=>closeSheet($('psheet'));
