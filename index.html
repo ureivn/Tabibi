@@ -218,6 +218,7 @@ body.ro #tl li[data-edit]{cursor:default}
 .tkm{flex:1;border-radius:0 16px 16px 0;padding:12px 16px;gap:4px;border:1.5px solid var(--line);border-left:0}
 .tkm b{font-size:20px;line-height:1.25}.tkm small{font-size:13px;color:var(--sub);font-weight:700}
 .tk[aria-current=true] .tkm{border-color:#00b4d8}
+.tlimp{text-align:center;margin:28px 0 96px}.tlimp .lbtn{text-decoration:underline;text-underline-offset:3px;font-size:14px}
 .cmh{margin:4px 0 4px;font-size:15px}
 .cmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .cmgrid button{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:10px;overflow:hidden;background:#1d2b33;cursor:pointer}
@@ -581,7 +582,8 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 <section class="tlist" id="tlist" hidden aria-labelledby="tlT">
 <div class="tlin"><div class="tlhd"><button type="button" id="tlBack" class="lbtn">‹ <span id="tlBackT">もどる</span></button><h2 id="tlT" tabindex="-1">旅の一覧</h2></div>
 <h3 class="tlh">次の旅</h3><ul class="tlup" id="tlUp"></ul>
-<h3 class="tlh">思い出</h3><ul class="tlpast" id="tlPast"></ul></div>
+<h3 class="tlh">思い出</h3><ul class="tlpast" id="tlPast"></ul>
+<p class="tlimp"><button type="button" id="tlImp" class="lbtn">ファイルから旅を読み込む</button></p></div>
 <button type="button" class="tlnew" id="tlNew">＋ 新しい旅</button></section>
 <div class="sheet" id="ssheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="ssT">
 <h3 id="ssT">友達に見せる</h3>
