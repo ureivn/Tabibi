@@ -606,9 +606,26 @@ $('bkIn').onclick=()=>$('bkFile').click();
 const strOK=v=>v==null||typeof v==='string';
 const cleanArr=(a,keys)=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).slice(0,500).map(x=>{const o={};for(const k of keys)if(k in x)o[k]=x[k];return o}):null;
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-if(f.size>2*1024*1024){toast('ファイルが大きすぎます');return}
+if(f.size>200*1024*1024){toast('ファイルが大きすぎます');return}
 let d;try{d=JSON.parse(await f.text())}catch(err){toast('読み込めないファイルです');return}
+if(d&&d.app==='tabibi-media'){importMedia(d);return}
+if(f.size>2*1024*1024){toast('ファイルが大きすぎます');return}
 importData(d)});
+// 写真・動画のまとめファイル（app:'tabibi-media'）を、旅の記録に入れる
+async function importMedia(d){const L=Array.isArray(d.media)?d.media.filter(m=>m&&typeof m.data==='string'&&/^(image|video)\//.test(m.type||'')):[];
+if(!L.length){toast('写真や動画が入っていません');return}if(!ASSETS||!MDB){toast('この端末では写真を保存できません');return}
+const t=d.trip||{},cand=allTrips().find(x=>x.name===t.name&&x.date===t.date);
+let tid=cand?cand.tid:null;
+if(!tid){if(NOTRIP){toast(`先に「${String(t.name||'旅')}」の旅を入れてください`);return}
+if(!await askModal(`「${S.name}」に入れますか？`,`このファイルは「${String(t.name||'')} ${String(t.date||'')}」の記録です。\n同じ旅が見つからなかったので、いま開いている旅に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;tid=S.tid}
+else if(!await askModal(`「${cand.name}」に記録を入れますか？`,`写真・動画 ${L.length}件を、旅の「記録」に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;
+closeSheet($('tsheet'));if(S.tid!==tid)switchTrip(tid,2);else{PG.scrollTo({left:2*PG.clientWidth})}
+const have=new Set(ALLMEM.map(m=>m.src).filter(Boolean));let n=0,skip=0,bad=0;
+for(const [i,m] of L.entries()){if(have.has(m.src)){skip++;continue}$('rvst').textContent=`記録を入れています… ${i+1}/${L.length}`;
+try{const b=atob(m.data),a=new Uint8Array(b.length);for(let k=0;k<b.length;k++)a[k]=b.charCodeAt(k);
+const r=await ASSETS.upload(new Blob([a],{type:m.type}),m.type);
+await MDB.doc('memories/m'+Date.now()+'_'+i).set({trip:tid,asset:r.id,kind:m.type.startsWith('video')?'video':'image',scene:String(m.scene||'day'),label:String(m.label||'').slice(0,40),note:String(m.note||'').slice(0,400),grp:String(m.grp||''),src:String(m.src||''),ts:Number(m.ts)||Date.now()});n++}catch(e){bad++}}
+$('rvst').textContent='';toast(`記録を${n}件入れました`+(skip?`（${skip}件はもう入っていました）`:'')+(bad?`・${bad}件は入れられませんでした`:''))}
 async function importData(d){
 if(!d||d.app!=='tabibi'||!Array.isArray(d.plan)){toast('Tabibiのバックアップではありません');return}
 const plan=cleanArr(d.plan,['k','id','ch','t','u','b','p','ph','tag','f','to','n','from','dest','pl','apl','seat','stops','who','addr','link']);
