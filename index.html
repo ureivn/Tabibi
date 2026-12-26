@@ -222,6 +222,7 @@ body.ro #tl li[data-edit]{cursor:default}
 .cmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .cmgrid button{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:10px;overflow:hidden;background:#1d2b33;cursor:pointer}
 .cmgrid img,.cmgrid video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.cmgrid .cmup{background:#fff;border:1.5px dashed var(--line);color:inherit;font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.cmgrid .cmup b{font-size:22px;line-height:1}
 .cmgrid button[aria-pressed=true]{outline:3px solid #00b4d8;outline-offset:-3px}
 .cmgrid button[aria-pressed=true]::after{content:'✓';position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:#00b4d8;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
 .tk,.mm{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -554,8 +555,8 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 </section></div></div>
 <div class="sheet" id="cmenu" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="cmT">
 <h3 id="cmT">旅</h3>
-<div id="cmCover"><h4 class="cmh">サムネイル</h4><p class="note" style="margin:0 0 8px">一覧のカードに出す写真を選びます。</p></div>
-<div class="cmgrid" id="cmGrid"></div>
+<div id="cmCover"><h4 class="cmh">表紙</h4><p class="note" style="margin:0 0 8px">一覧のカードに出す写真です。記録の中から選ぶか、別の写真を入れられます。</p></div>
+<div class="cmgrid" id="cmGrid"></div><input type="file" id="cmFile" accept="image/*" hidden>
 <div class="sbtn"><button type="button" id="cmName">名前・日付を変える</button><button type="button" id="cmClose">閉じる</button></div></div></div>
 <div class="sheet" id="isheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="isT">
 <h3 id="isT">ここに足す</h3>
