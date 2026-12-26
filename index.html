@@ -218,6 +218,14 @@ body.ro #tl li[data-edit]{cursor:default}
 .tkm{flex:1;border-radius:0 16px 16px 0;padding:12px 16px;gap:4px;border:1.5px solid var(--line);border-left:0}
 .tkm b{font-size:20px;line-height:1.25}.tkm small{font-size:13px;color:var(--sub);font-weight:700}
 .tk[aria-current=true] .tkm{border-color:#00b4d8}
+.cmh{margin:4px 0 4px;font-size:15px}
+.cmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.cmgrid button{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:10px;overflow:hidden;background:#1d2b33;cursor:pointer}
+.cmgrid img,.cmgrid video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.cmgrid button[aria-pressed=true]{outline:3px solid #00b4d8;outline-offset:-3px}
+.cmgrid button[aria-pressed=true]::after{content:'✓';position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:#00b4d8;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.tk,.mm{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.mm img{-webkit-touch-callout:none;pointer-events:none}
 .mm{display:block;width:100%;border:1.5px solid var(--line);border-radius:18px;overflow:hidden;padding:0;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .mmi{display:block;aspect-ratio:16/9;background:linear-gradient(160deg,#1d2b33,#3b3f6b 55%,#ff8a5c);position:relative}
 .mmi img,.mmi video{width:100%;height:100%;object-fit:cover;display:block}
@@ -544,6 +552,11 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 <p class="note" id="dmt"></p>
 <p class="note">時刻とのりばは、自分で調べて入れた予定です。遅れや運休は反映されないので、当日は運行情報も確認してください。</p>
 </section></div></div>
+<div class="sheet" id="cmenu" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="cmT">
+<h3 id="cmT">旅</h3>
+<div id="cmCover"><h4 class="cmh">サムネイル</h4><p class="note" style="margin:0 0 8px">一覧のカードに出す写真を選びます。</p></div>
+<div class="cmgrid" id="cmGrid"></div>
+<div class="sbtn"><button type="button" id="cmName">名前・日付を変える</button><button type="button" id="cmClose">閉じる</button></div></div></div>
 <div class="sheet" id="isheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="isT">
 <h3 id="isT">ここに足す</h3>
 <form id="iform"><textarea id="iin" rows="4" aria-label="足す予定" placeholder="例：ダンガンロンパ展&#10;矢場とん本店"></textarea>
