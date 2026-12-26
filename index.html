@@ -225,6 +225,11 @@ body.ro #tl li[data-edit]{cursor:default}
 .cmgrid .cmup{background:#fff;border:1.5px dashed var(--line);color:inherit;font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.cmgrid .cmup b{font-size:22px;line-height:1}
 .cmgrid button[aria-pressed=true]{outline:3px solid #00b4d8;outline-offset:-3px}
 .cmgrid button[aria-pressed=true]::after{content:'✓';position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:#00b4d8;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.tk,.mm{transition:transform .15s ease,box-shadow .15s ease}
+.tk.lp-hold,.mm.lp-hold{transform:scale(.95);transition:transform .5s cubic-bezier(.3,0,.2,1)}
+.tk.lp-pop,.mm.lp-pop{animation:lpPop .4s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes lpPop{0%{transform:scale(.95)}45%{transform:scale(1.04);box-shadow:0 14px 30px rgba(0,0,0,.18)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.tk.lp-hold,.mm.lp-hold{transform:none}.tk.lp-pop,.mm.lp-pop{animation:none}}
 .tk,.mm{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .mm img{-webkit-touch-callout:none;pointer-events:none}
 .mm{display:block;width:100%;border:1.5px solid var(--line);border-radius:18px;overflow:hidden;padding:0;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer}

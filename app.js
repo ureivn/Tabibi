@@ -681,10 +681,12 @@ $('tlBack').onclick=()=>{closeList();$('listBtn').focus()};
 $('tlist').addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;if(LPDONE){LPDONE=false;e.preventDefault();return}switchTrip(b.dataset.trip)});
 // 旅のカードを長押し（パソコンでは右クリック）→ サムネイルや名前を変える
 let LPT=0,LPDONE=false,LPXY=null,CMT=null;
-$('tlist').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-trip]');if(!b)return;LPXY=[e.clientX,e.clientY];clearTimeout(LPT);
-LPT=setTimeout(()=>{LPDONE=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}openTripMenu(b.dataset.trip)},500)});
-$('tlist').addEventListener('pointermove',e=>{if(LPXY&&Math.hypot(e.clientX-LPXY[0],e.clientY-LPXY[1])>10)clearTimeout(LPT)});
-['pointerup','pointercancel','scroll'].forEach(t=>$('tlist').addEventListener(t,()=>clearTimeout(LPT),{passive:true}));
+// 押している間はカードがゆっくり沈み、メニューが出る瞬間にふわっと浮く（iPhoneの長押しと同じ考え方）
+let LPB=null;const lpOff=()=>{clearTimeout(LPT);if(LPB){LPB.classList.remove('lp-hold');LPB=null}};
+$('tlist').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-trip]');if(!b||e.button>0)return;LPXY=[e.clientX,e.clientY];lpOff();LPB=b;b.classList.add('lp-hold');
+LPT=setTimeout(()=>{LPDONE=true;b.classList.remove('lp-hold');b.classList.remove('lp-pop');void b.offsetWidth;b.classList.add('lp-pop');setTimeout(()=>b.classList.remove('lp-pop'),400);LPB=null;try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}setTimeout(()=>openTripMenu(b.dataset.trip),120)},500)});
+$('tlist').addEventListener('pointermove',e=>{if(LPXY&&Math.hypot(e.clientX-LPXY[0],e.clientY-LPXY[1])>10)lpOff()});
+['pointerup','pointercancel','pointerleave','scroll'].forEach(t=>$('tlist').addEventListener(t,lpOff,{passive:true,capture:t==='scroll'}));
 $('tlist').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.preventDefault();if(!LPDONE)openTripMenu(b.dataset.trip)});
 function putTrip(tid,patch){if(tid===S.tid&&!NOTRIP){Object.assign(S,patch);save();return}const v=readTrip(tid);if(!v)return;Object.assign(v,patch,{ts:Date.now()});
 try{localStorage.setItem(TK+tid,JSON.stringify(v))}catch(e){}if(MDB)MDB.doc('trips/'+tid).set(v).catch(()=>{})}
