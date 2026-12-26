@@ -667,7 +667,11 @@ return `<li><button type="button" class="tk" data-trip="${esc(x.tid)}"${x.tid===
 $('tlPast').innerHTML=past.map(x=>{const ms=ALLMEM.filter(m=>(m.trip||LEG)===x.tid).sort((p,q)=>(p.ts||0)-(q.ts||0)),cv=(x.cover&&ms.find(m=>m.asset===x.cover))||ms.find(m=>m.kind==='image')||ms[0],u=cv?TabiStore.url(cv.asset):'';
 const img=u?(cv.kind==='video'?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${u}" alt="" loading="lazy">`):'<span class="mmph">◇</span>';
 return `<li><button type="button" class="mm" data-trip="${esc(x.tid)}"><span class="mmi">${img}</span><span class="mmt"><b>${esc(x.name)}</b><small>${dlab(x.date)}・記録 ${ms.length}件</small></span></button></li>`}).join('')||'<li class="empty">終わった旅はここに並びます</li>'}
-function openList(force){drawList();$('tlBack').hidden=!!force||NOTRIP;$('tlBackT').textContent=S.name+' にもどる';$('tlist').hidden=false;TB.hidden=true;$('tlist').scrollTop=0;setTimeout(()=>$('tlT').focus({preventScroll:true}),30)}
+function openList(force){drawList();$('tlBack').hidden=!!force||NOTRIP;$('tlBackT').textContent=S.name+' にもどる';$('tlist').hidden=false;TB.hidden=true;$('tlist').scrollTop=0;setTimeout(()=>$('tlT').focus({preventScroll:true}),30);coverTip()}
+// 長押しは裏機能。写真が2枚以上ある終わった旅ができたときに、1回だけ教える
+function coverTip(){try{if(localStorage.getItem('tabibi-tip-cover'))return;const t=todayJ();
+if(!allTrips().some(x=>(x.end||x.date)<t&&ALLMEM.filter(m=>(m.trip||LEG)===x.tid).length>=2))return;
+localStorage.setItem('tabibi-tip-cover','1');setTimeout(()=>toast('旅のカードを長押しすると、表紙の写真を選べます'),600)}catch(e){}}
 function closeList(){$('tlist').hidden=true;tbUpd()}
 const inTrip=(x,t)=>x.date<=t&&t<=(x.end||x.date);
 function pickStart(){const t=todayJ();if(inTrip(S,t))return;const td=allTrips().find(x=>inTrip(x,t));if(td)return switchTrip(td.tid,0);openList()}
@@ -683,7 +687,7 @@ $('tlist').addEventListener('pointermove',e=>{if(LPXY&&Math.hypot(e.clientX-LPXY
 $('tlist').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.preventDefault();if(!LPDONE)openTripMenu(b.dataset.trip)});
 function putTrip(tid,patch){if(tid===S.tid&&!NOTRIP){Object.assign(S,patch);save();return}const v=readTrip(tid);if(!v)return;Object.assign(v,patch,{ts:Date.now()});
 try{localStorage.setItem(TK+tid,JSON.stringify(v))}catch(e){}if(MDB)MDB.doc('trips/'+tid).set(v).catch(()=>{})}
-function openTripMenu(tid){const x=tid===S.tid&&!NOTRIP?tripData():readTrip(tid);if(!x)return;CMT=tid;
+function openTripMenu(tid){try{localStorage.setItem('tabibi-tip-cover','1')}catch(e){}const x=tid===S.tid&&!NOTRIP?tripData():readTrip(tid);if(!x)return;CMT=tid;
 const ms=ALLMEM.filter(m=>(m.trip||LEG)===tid).sort((p,q)=>(p.ts||0)-(q.ts||0)),cur=(x.cover&&ms.find(m=>m.asset===x.cover))||ms.find(m=>m.kind==='image')||ms[0];
 $('cmT').textContent=x.name||'旅';
 $('cmGrid').innerHTML=ms.length?ms.map(m=>{const u=TabiStore.url(m.asset);return `<button type="button" data-cover="${esc(m.asset)}" aria-pressed="${cur&&cur.asset===m.asset}" aria-label="${esc((m.note||'').slice(0,20)||'記録')}をサムネイルにする">${m.kind==='video'?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${u}" alt="" loading="lazy">`}</button>`}).join(''):'<p class="note" style="margin:0">この旅には、まだ写真や動画がありません。記録のページで入れると、ここから選べます。</p>';
