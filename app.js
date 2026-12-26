@@ -602,7 +602,7 @@ $('wx').addEventListener('click',e=>{if(e.target.closest('#wxHere'))hereWx()});
 $('bkOut').onclick=()=>{const data={app:'tabibi',v:1,exported:new Date().toISOString(),name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget};
 const b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);
 a.download=`tabibi-${(S.name||'trip').replace(/[^\p{L}\p{N}_-]+/gu,'')}-${S.date}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('書き出しました')};
-$('bkIn').onclick=()=>$('bkFile').click();
+$('bkIn').onclick=()=>$('bkFile').click();$('tlImp').onclick=()=>$('bkFile').click();
 const strOK=v=>v==null||typeof v==='string';
 const cleanArr=(a,keys)=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).slice(0,500).map(x=>{const o={};for(const k of keys)if(k in x)o[k]=x[k];return o}):null;
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -619,7 +619,7 @@ let tid=cand?cand.tid:null;
 if(!tid){if(NOTRIP){toast(`先に「${String(t.name||'旅')}」の旅を入れてください`);return}
 if(!await askModal(`「${S.name}」に入れますか？`,`このファイルは「${String(t.name||'')} ${String(t.date||'')}」の記録です。\n同じ旅が見つからなかったので、いま開いている旅に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;tid=S.tid}
 else if(!await askModal(`「${cand.name}」に記録を入れますか？`,`写真・動画 ${L.length}件を、旅の「記録」に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;
-closeSheet($('tsheet'));if(S.tid!==tid)switchTrip(tid,2);else{PG.scrollTo({left:2*PG.clientWidth})}
+closeSheet($('tsheet'));if(!$('tlist').hidden)closeList();if(S.tid!==tid)switchTrip(tid,2);else{PG.scrollTo({left:2*PG.clientWidth})}
 const have=new Set(ALLMEM.map(m=>m.src).filter(Boolean));let n=0,skip=0,bad=0;
 for(const [i,m] of L.entries()){if(have.has(m.src)){skip++;continue}$('rvst').textContent=`記録を入れています… ${i+1}/${L.length}`;
 try{const b=atob(m.data),a=new Uint8Array(b.length);for(let k=0;k<b.length;k++)a[k]=b.charCodeAt(k);
