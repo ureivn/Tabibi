@@ -136,6 +136,7 @@
 
   window.TabiStore = {
     ready: open().then(() => ({ db, assets })).catch(() => null),
-    url: id => urls.get(id) || ''
+    url: id => urls.get(id) || '',
+    ensure: id => ensureUrl(id).catch(() => {})
   };
 })();

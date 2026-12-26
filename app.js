@@ -661,10 +661,11 @@ all();drawMem();drawWx('');loadWx();closeList();
 const pg=page!=null?page:0;setTimeout(()=>{PG.scrollTo({left:pg*PG.clientWidth});P1.scrollTo({top:0})},0)}
 const dlab=ds=>{const d=new Date(ds+'T12:00:00+09:00');return `${d.getMonth()+1}/${d.getDate()}<small>（${WD[d.getDay()]}）</small>`};
 function drawList(){const t=todayJ(),a=allTrips().map(x=>x.tid===S.tid&&!NOTRIP?tripData():x);
+const need=a.filter(x=>x.cover&&!TabiStore.url(x.cover));if(need.length)Promise.all(need.map(x=>TabiStore.ensure(x.cover))).then(()=>{if(need.some(x=>TabiStore.url(x.cover))&&!$('tlist').hidden)drawList()});
 const up=a.filter(x=>(x.end||x.date)>=t).sort((p,q)=>p.date.localeCompare(q.date)),past=a.filter(x=>(x.end||x.date)<t).sort((p,q)=>q.date.localeCompare(p.date));
 $('tlUp').innerHTML=up.map(x=>{const dd=dayDiff(x.date,t),nd=dayDiff(x.end||x.date,x.date)+1,it=x.items||[],dn=it.filter(i=>i.done).length;
 return `<li><button type="button" class="tk" data-trip="${esc(x.tid)}"${x.tid===S.tid&&!NOTRIP?' aria-current="true"':''}><span class="tkd"><b>${dlab(x.date)}</b><i>${dd<0?'旅行中':dd===0?'今日':dd===1?'あした':'あと'+dd+'日'}</i></span><span class="tkm"><b>${esc(x.name)}${x.ro?' <em class="rotag">見る専用</em>':''}</b><small>${nd>1?(nd-1)+'泊'+nd+'日・':''}${x.who?esc(x.who)+'と・':''}持ち物 ${dn}/${it.length}</small></span></button></li>`}).join('')||(NOTRIP&&!past.length?'<li class="empty"><b>◇</b>まだ旅はありません<br>右下の「＋ 新しい旅」から作れます</li>':'<li class="empty">これからの旅はまだありません</li>');
-$('tlPast').innerHTML=past.map(x=>{const ms=ALLMEM.filter(m=>(m.trip||LEG)===x.tid).sort((p,q)=>(p.ts||0)-(q.ts||0)),cv=(x.cover&&ms.find(m=>m.asset===x.cover))||ms.find(m=>m.kind==='image')||ms[0],u=cv?TabiStore.url(cv.asset):'';
+$('tlPast').innerHTML=past.map(x=>{const ms=ALLMEM.filter(m=>(m.trip||LEG)===x.tid).sort((p,q)=>(p.ts||0)-(q.ts||0)),own=x.cover&&!ms.some(m=>m.asset===x.cover)&&TabiStore.url(x.cover)?{asset:x.cover,kind:'image'}:null,cv=own||(x.cover&&ms.find(m=>m.asset===x.cover))||ms.find(m=>m.kind==='image')||ms[0],u=cv?TabiStore.url(cv.asset):'';
 const img=u?(cv.kind==='video'?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${u}" alt="" loading="lazy">`):'<span class="mmph">◇</span>';
 return `<li><button type="button" class="mm" data-trip="${esc(x.tid)}"><span class="mmi">${img}</span><span class="mmt"><b>${esc(x.name)}</b><small>${dlab(x.date)}・記録 ${ms.length}件</small></span></button></li>`}).join('')||'<li class="empty">終わった旅はここに並びます</li>'}
 function openList(force){drawList();$('tlBack').hidden=!!force||NOTRIP;$('tlBackT').textContent=S.name+' にもどる';$('tlist').hidden=false;TB.hidden=true;$('tlist').scrollTop=0;setTimeout(()=>$('tlT').focus({preventScroll:true}),30);coverTip()}
@@ -688,14 +689,21 @@ $('tlist').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-tr
 function putTrip(tid,patch){if(tid===S.tid&&!NOTRIP){Object.assign(S,patch);save();return}const v=readTrip(tid);if(!v)return;Object.assign(v,patch,{ts:Date.now()});
 try{localStorage.setItem(TK+tid,JSON.stringify(v))}catch(e){}if(MDB)MDB.doc('trips/'+tid).set(v).catch(()=>{})}
 function openTripMenu(tid){try{localStorage.setItem('tabibi-tip-cover','1')}catch(e){}const x=tid===S.tid&&!NOTRIP?tripData():readTrip(tid);if(!x)return;CMT=tid;
-const ms=ALLMEM.filter(m=>(m.trip||LEG)===tid).sort((p,q)=>(p.ts||0)-(q.ts||0)),cur=(x.cover&&ms.find(m=>m.asset===x.cover))||ms.find(m=>m.kind==='image')||ms[0];
+const past=(x.end||x.date)<todayJ(),ms0=ALLMEM.filter(m=>(m.trip||LEG)===tid).sort((p,q)=>(p.ts||0)-(q.ts||0)),own=x.cover&&!ms0.some(m=>m.asset===x.cover)&&TabiStore.url(x.cover)?[{asset:x.cover,kind:'image',note:'自分で選んだ写真'}]:[],ms=own.concat(ms0),cur=(x.cover&&ms.find(m=>m.asset===x.cover))||ms.find(m=>m.kind==='image')||ms[0];
 $('cmT').textContent=x.name||'旅';
-$('cmGrid').innerHTML=ms.length?ms.map(m=>{const u=TabiStore.url(m.asset);return `<button type="button" data-cover="${esc(m.asset)}" aria-pressed="${cur&&cur.asset===m.asset}" aria-label="${esc((m.note||'').slice(0,20)||'記録')}をサムネイルにする">${m.kind==='video'?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${u}" alt="" loading="lazy">`}</button>`}).join(''):'<p class="note" style="margin:0">この旅には、まだ写真や動画がありません。記録のページで入れると、ここから選べます。</p>';
-$('cmCover').hidden=!ms.length;openSheet($('cmenu'),$('cmName'))}
-$('cmGrid').addEventListener('click',e=>{const b=e.target.closest('[data-cover]');if(!b)return;putTrip(CMT,{cover:b.dataset.cover});
-document.querySelectorAll('#cmGrid [data-cover]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawList();toast('サムネイルを変えました')});
+$('cmGrid').innerHTML=`<button type="button" class="cmup" id="cmUp"><b>＋</b>写真を選ぶ</button>`+(ms.length?ms.map(m=>{const u=TabiStore.url(m.asset);return `<button type="button" data-cover="${esc(m.asset)}" aria-pressed="${cur&&cur.asset===m.asset}" aria-label="${esc((m.note||'').slice(0,20)||'記録')}を表紙にする">${m.kind==='video'?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${u}" alt="" loading="lazy">`}</button>`}).join(''):'');
+$('cmCover').hidden=!past;$('cmGrid').hidden=!past;openSheet($('cmenu'),$('cmName'))}
+$('cmGrid').addEventListener('click',e=>{if(e.target.closest('#cmUp')){$('cmFile').click();return}const b=e.target.closest('[data-cover]');if(!b)return;{const x=CMT===S.tid&&!NOTRIP?tripData():readTrip(CMT),old=x&&x.cover;putTrip(CMT,{cover:b.dataset.cover});if(old&&old!==b.dataset.cover&&!ALLMEM.some(m=>m.asset===old))ASSETS.delete(old).catch(()=>{})}
+document.querySelectorAll('#cmGrid [data-cover]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawList();toast('表紙を変えました');openTripMenu(CMT)});
 $('cmName').onclick=()=>{const t=CMT;closeSheet($('cmenu'));switchTrip(t,0);setTimeout(()=>$('tripBtn').click(),300)};
 $('cmClose').onclick=()=>closeSheet($('cmenu'));
+// 表紙だけに使う写真を選ぶ（記録には入れない）。長い辺1600pxに縮めて保存
+$('cmFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!CMT)return;if(!/^image\//.test(f.type)){toast('写真を選んでください');return}if(!ASSETS){toast('この端末では写真を保存できません');return}
+try{const bm=await createImageBitmap(f),sc=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));const r=await ASSETS.upload(bl,'image/jpeg');
+const x=CMT===S.tid&&!NOTRIP?tripData():readTrip(CMT),old=x&&x.cover;putTrip(CMT,{cover:r.id});
+if(old&&!ALLMEM.some(m=>m.asset===old))ASSETS.delete(old).catch(()=>{});
+drawList();openTripMenu(CMT);toast('表紙を変えました')}catch(err){toast('この写真は読み込めませんでした')}});
 $('cmenu').addEventListener('click',e=>{if(e.target===$('cmenu'))closeSheet($('cmenu'))});$('cmenu').addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet($('cmenu'))});
 $('tlist').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tlBack').hidden)$('tlBack').click()});
 
@@ -858,7 +866,7 @@ $('tdel').onclick=async()=>{const ms=MEM.slice();
 if(!await confirmModal(`「${S.name}」を削除しますか？`,`予定・持ち物・お金${ms.length?`と、この旅の写真・動画（${ms.length}件）`:''}がすべて消えます。元に戻せません。\nスマホに入っている元の写真は消えません。`,'旅を削除'))return;
 const tid=S.tid;if(PEND&&PEND.tid===tid){clearTimeout(saveTm);PEND=null}
 try{localStorage.removeItem(TK+tid)}catch(e){}
-try{if(MDB){await MDB.doc('trips/'+tid).delete();for(const m of ms){await MDB.doc('memories/'+m.id).delete();if(ASSETS)await ASSETS.delete(m.asset)}}}catch(e){}
+try{if(MDB){{const v=readTrip(tid);if(v&&v.cover&&ASSETS&&!ALLMEM.some(m=>m.asset===v.cover&&(m.trip||LEG)!==tid))await ASSETS.delete(v.cover).catch(()=>{})}await MDB.doc('trips/'+tid).delete();for(const m of ms){await MDB.doc('memories/'+m.id).delete();if(ASSETS)await ASSETS.delete(m.asset)}}}catch(e){}
 closeSheet($('tsheet'));const rest=allTrips();
 if(rest.length){const t=todayJ(),nx=rest.filter(x=>x.date>=t).sort((p,q)=>p.date.localeCompare(q.date))[0]||rest.sort((p,q)=>q.date.localeCompare(p.date))[0];applyTrip(nx);try{localStorage.setItem('tabibi-cur',nx.tid)}catch(e){}MEM=ALLMEM.filter(mine);all();drawMem();openList()}
 else{NOTRIP=true;try{localStorage.setItem('tabibi-cur','')}catch(e){}openList(true)}
