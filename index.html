@@ -374,6 +374,16 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 .dot{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;flex:none}
 .dot svg{width:16px;height:16px}
 .tl .c a{color:var(--now);font-weight:700}
+/* 角を大きく丸めた分、文字が角に寄らないよう内側の余白を広げる。中のラベルも角丸の「つぶ」でそろえる */
+.mvc{border-radius:20px;padding:12px 16px 13px;gap:6px 8px}
+.evc{border-radius:20px;padding:13px 18px}
+.mode,.mplat{border-radius:999px;padding:2px 10px;font-size:12px;line-height:1.5}
+.mvc .route{font-size:16px;line-height:1.4;margin:0}
+.mvc b{font-size:15px;line-height:1.4}
+.mvc>span:not([class]){font-size:14px;color:var(--ink)}
+.mvc p,.tl .c p{font-size:13px;line-height:1.5}
+.evc b{font-size:16px;line-height:1.4}
+.mvc .aplat,.mvc .seat{background:#fff;padding:2px 10px;margin:2px 6px 0 0}
 .tl .todo .c b{color:var(--sub)}
 </style>
 <h2 id="sec-tl">タイムライン</h2>
