@@ -407,7 +407,7 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 .tabs button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
 .tabs i{width:12px;height:12px;border-radius:50%}
 .er{display:flex;align-items:center;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}
-.er span{flex:1}
+.er span{flex:1}.ern{flex:1;min-width:0;border:0;font-size:16px !important;border-bottom:1.5px dashed var(--line);background:none;font:inherit;color:inherit;padding:8px 2px;border-radius:0}.ern:focus{outline:none;border-bottom-color:var(--ink);background:var(--card)}
 .er button{min-height:36px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-size:14px}
 .er button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .add{display:flex;gap:8px;margin-top:12px}
@@ -416,7 +416,7 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 #doneBtn{display:block;width:100%;margin-top:14px;background:var(--sky);color:#0c2630}
 </style>
 <div class="ed" id="ed">
-<svg class="wheel" id="wheel" viewBox="0 0 260 260" tabindex="0" role="listbox" aria-label="カテゴリ（光を動かして選ぶ）"><defs><radialGradient id="beam" cx="130" cy="130" r="130" gradientUnits="userSpaceOnUse"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g id="wg"></g><g id="spot"><path d="M130 130L84.1 6.4A132 132 0 0 1 175.9 6.4Z" fill="url(#beam)"/><circle cx="130" cy="10" r="7" fill="var(--card)" stroke="var(--sub)" stroke-width="2"/></g><circle cx="130" cy="130" r="56" fill="var(--card)"/><text id="wc" x="130" y="137" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)"></text></svg>
+<svg class="wheel" id="wheel" viewBox="0 0 260 260" tabindex="0" role="listbox" aria-label="カテゴリ（光を動かして選ぶ）"><defs><radialGradient id="beam" cx="130" cy="130" r="130" gradientUnits="userSpaceOnUse"><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset=".78" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></radialGradient></defs><g id="wg"></g><g id="spot"><path d="M55.3 23.3A130.2 130.2 0 0 1 204.7 23.3L167.3 76.7A65.1 65.1 0 0 0 92.7 76.7Z" fill="url(#beam)"/><circle cx="130" cy="10" r="7" fill="var(--card)" stroke="var(--sub)" stroke-width="2"/></g><circle cx="130" cy="130" r="56" fill="var(--card)"/><text id="wc" x="130" y="137" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)"></text></svg>
 <div class="tabs" id="tabs"></div>
 <div id="elist"></div>
 <form class="add" id="addf"><input id="addi" placeholder="持ち物を手入力" aria-label="持ち物の名前"><button>登録</button></form>

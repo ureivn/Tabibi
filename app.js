@@ -1,4 +1,4 @@
-const APPV='2026-12-27c';
+const APPV='2026-12-27d';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -205,6 +205,9 @@ $('restc').textContent=`${r.filter(i=>i.done).length}/${r.length}`;
 }
 
 function arc(a0,a1,r0,r1){const p=(a,r)=>[130+r*Math.cos(a*Math.PI/180),130+r*Math.sin(a*Math.PI/180)];const[x0,y0]=p(a0,r1),[x1,y1]=p(a1,r1),[x2,y2]=p(a1,r0),[x3,y3]=p(a0,r0);return `M${x0} ${y0}A${r1} ${r1} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 0 0 ${x3} ${y3}Z`}
+$('elist').addEventListener('change',e=>{const t=e.target.closest('[data-rn]');if(!t)return;const i=S.items.find(x=>x.id===t.dataset.rn);if(!i)return;const v=t.value.trim();
+if(!v){t.value=i.name;return}if(v!==i.name){i.name=v;save();drawItems();snap();toast('名前を変えました')}});
+$('elist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-rn]')){e.preventDefault();e.target.blur()}});
 $('wg').innerHTML=CATS.map((c,i)=>{const a0=-90-36+i*72,a1=a0+72,m=(a0+36)*Math.PI/180,x=130+92*Math.cos(m),y=130+92*Math.sin(m);
 return `<g class="sg" data-i="${i}"><path d="${arc(a0+1,a1-1,62,124)}" fill="${c.c}"/><g transform="translate(${x-12} ${y-12})" color="${c.fg}" fill="${c.fg}" pointer-events="none"><svg width="24" height="24" viewBox="0 0 24 24">${ICON[c.id]}</svg></g></g>`}).join('');
 
@@ -215,7 +218,7 @@ const sel=light();S.sel=sel;const c=CATS[sel];
 $('wheel').setAttribute('aria-label',`カテゴリ：${c.name}（光を動かして選ぶ）`);
 $('tabs').innerHTML=CATS.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===sel}"><i style="background:${x.c}"></i>${x.name}</button>`).join('');
 const list=S.items.filter(i=>i.cat===c.id);
-$('elist').innerHTML=list.map(i=>`<div class="er"><span>${esc(i.name)}</span><button data-must="${esc(i.id)}" aria-pressed="${!!i.must}">必須</button><button data-del="${esc(i.id)}" aria-label="${esc(i.name)}を削除">削除</button></div>`).join('')||'<p class="note">このカテゴリの持ち物はまだありません</p>';
+$('elist').innerHTML=list.map(i=>`<div class="er"><input class="ern" data-rn="${esc(i.id)}" value="${esc(i.name)}" maxlength="60" enterkeyhint="done" aria-label="${esc(i.name)}の名前を変える"><button data-must="${esc(i.id)}" aria-pressed="${!!i.must}">必須</button><button data-del="${esc(i.id)}" aria-label="${esc(i.name)}を削除">削除</button></div>`).join('')||'<p class="note">このカテゴリの持ち物はまだありません</p>';
 $('ed').classList.toggle('on',S.edit);$('editBtn').setAttribute('aria-expanded',S.edit);$('editBtn').style.display=S.edit?'none':'block';
 }
 const goto=i=>{const cur=selOf(S.rot);let d=i-cur;if(d>2)d-=5;if(d<-2)d+=5;S.rot=Math.round(S.rot/72)*72+d*72;drawEd();snap()};
