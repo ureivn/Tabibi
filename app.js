@@ -1,4 +1,4 @@
-const APPV='2026-12-27m';
+const APPV='2026-12-27n';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -197,7 +197,7 @@ out+=`<li class="${cls} ${isWalk(r)?'walk':'train'}"${ed}><span class="t">${dep?
 $('tl').innerHTML=out;railFit()}
 // 移動の線を、出発の時刻から到着の時刻までの長さにする（行全体には伸ばさない）
 function railFit(){document.querySelectorAll('#tl li.train,#tl li.walk').forEach(li=>{const rl=li.querySelector('.rail'),t=li.querySelector('.t'),a=li.querySelector('.tarr');if(!rl||!t)return;const R=rl.getBoundingClientRect();if(!R.height)return;
-const y0=t.getBoundingClientRect().top-R.top+12;let y1=R.height-10;if(a){y1=a.getBoundingClientRect().top-R.top+12}rl.style.setProperty('--rt',Math.max(0,y0)+'px');rl.style.setProperty('--rh',Math.max(24,y1-y0)+'px')})}
+const y0=t.getBoundingClientRect().top-R.top+12;let y1=R.height-10;if(a){y1=a.getBoundingClientRect().bottom-R.top-11}rl.style.setProperty('--rt',Math.max(0,y0)+'px');rl.style.setProperty('--rh',Math.max(24,y1-y0)+'px')})}
 try{document.fonts.ready.then(()=>railFit())}catch(e){}
 addEventListener('resize',()=>{clearTimeout(railFit.t);railFit.t=setTimeout(railFit,150)});
 
