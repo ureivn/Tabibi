@@ -1,4 +1,4 @@
-const APPV='2026-12-27f';
+const APPV='2026-12-27h';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -104,7 +104,7 @@ let NOTRIP=false;
 const tripData=()=>({cover:S.cover||'',tid:S.tid,sid:S.sid||'',ro:!!S.ro,ts0:S.ts0||0,name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget,ts:Date.now()});
 const readTrip=tid=>{try{const v=JSON.parse(localStorage.getItem(TK+tid)||'null');return v&&Array.isArray(v.plan)?Object.assign(v,{tid}):null}catch(e){return null}};
 const allTrips=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(TK)){const v=readTrip(k.slice(TK.length));if(v)a.push(v)}}}catch(e){}return a};
-function applyTrip(v){S.cover=v.cover||'';S.tid=v.tid;S.sid=v.sid||'';S.ro=!!v.ro;S.tmp=false;S.view=null;S.ts0=v.ts0||0;S.name=v.name||'旅行';S.place=typeof v.place==='string'?v.place:'';if(v.date)S.date=v.date;S.end=v.end&&v.end>=S.date?v.end:S.date;S.who=typeof v.who==='string'?v.who:'';S.plan=Array.isArray(v.plan)?v.plan:[];S.chs=Array.isArray(v.chs)&&v.chs.length?v.chs:CHS_DEF.map(c=>Object.assign({},c));S.items=Array.isArray(v.items)?v.items:[];S.money=Array.isArray(v.money)?v.money:[];S.budget=v.budget!=null?v.budget:null}
+function applyTrip(v){if(Array.isArray(v.plan)){const seen=new Set();v.plan=v.plan.filter(r=>{if(!r||!r.id)return true;if(seen.has(r.id))return false;seen.add(r.id);return true})}S.cover=v.cover||'';S.tid=v.tid;S.sid=v.sid||'';S.ro=!!v.ro;S.tmp=false;S.view=null;S.ts0=v.ts0||0;S.name=v.name||'旅行';S.place=typeof v.place==='string'?v.place:'';if(v.date)S.date=v.date;S.end=v.end&&v.end>=S.date?v.end:S.date;S.who=typeof v.who==='string'?v.who:'';S.plan=Array.isArray(v.plan)?v.plan:[];S.chs=Array.isArray(v.chs)&&v.chs.length?v.chs:CHS_DEF.map(c=>Object.assign({},c));S.items=Array.isArray(v.items)?v.items:[];S.money=Array.isArray(v.money)?v.money:[];S.budget=v.budget!=null?v.budget:null}
 try{let cur=localStorage.getItem('tabibi-cur');
 if(cur===null){cur='';const old=JSON.parse(localStorage.getItem('tabibi-v1')||'null');// 前の版（旅行1つだけ）のデータを最初の旅として引き継ぐ。はじめての人は空の一覧から
 if(old&&Array.isArray(old.plan)&&old.plan.length){cur=LEG;localStorage.setItem(TK+LEG,JSON.stringify(Object.assign({},old,{tid:LEG,ts:Date.now()})))}
@@ -192,7 +192,8 @@ if(r.k==='st'){out+=`<li class="${cls}"${ed}><span class="t">${r.t?h(r.t):''}</s
 if(r.k==='ev'){out+=`<li class="${cls}"${ed}><span class="t">${r.f?h(r.f):''}${r.to?`<small>〜${h(r.to)}</small>`:''}</span><span class="rail"></span><div class="c"><div class="evc"><b>${E(r.b)}</b>${here}${r.p?`<p>${E(r.p)}</p>`:''}${r.who?`<div class="who"><i>友</i>「${E(r.who)}」といっしょ</div>`:''}${chips(r.id)}</div></div></li>`+insB(r);return}
 const dep=!isWalk(r)&&r.f&&!(pv&&pv.k==='st'&&pv.t===r.f);
 const st=r.stops&&r.stops.length?`<details><summary>停車駅 ${r.stops.length}駅</summary><ul>${r.stops.map(([s,t])=>`<li>${h(t)} ${E(s)}</li>`).join('')}</ul></details>`:'';
-out+=`<li class="${cls} ${isWalk(r)?'walk':'train'}"${ed}><span class="t">${dep?h(r.f)+'<small>発</small>':''}</span><span class="rail"></span><div class="c"><div class="mvc"><span class="mode">${E(r.tag||'移動')}</span>${r.from&&r.dest?`<span class="route">${E(r.from)} → ${E(r.dest)}</span>${r.n?`<span>${E(r.n)}</span>`:''}`:`<b>${E(r.n)}</b>`}${r.pl?`<span class="mplat">${E(r.pl)}</span>`:''}${here}${r.apl||r.seat?`<div>${r.apl?`<span class="aplat">着 ${E(r.apl)}</span>`:''}${r.seat?`<span class="seat">${E(r.seat)}</span>`:''}</div>`:''}${r.p?`<p>${E(r.p)}</p>`:''}</div>${st}${chips(r.id)}</div></li>`+insB(r)});
+const nx=F[idx+1]&&F[idx+1].r,arr=r.to&&!(nx&&nx.k==='st'&&nx.t===r.to);
+out+=`<li class="${cls} ${isWalk(r)?'walk':'train'}"${ed}><span class="t">${dep?h(r.f)+'<small>発</small>':''}${arr?`<span class="tarr">${h(r.to)}<small>着</small></span>`:''}</span><span class="rail"></span><div class="c"><div class="mvc"><span class="mode">${E(r.tag||'移動')}</span>${r.from&&r.dest?`<span class="route">${E(r.from)} → ${E(r.dest)}</span>${r.n?`<span>${E(r.n)}</span>`:''}`:`<b>${E(r.n)}</b>`}${r.pl?`<span class="mplat">${E(r.pl)}</span>`:''}${here}${r.apl||r.seat?`<div>${r.apl?`<span class="aplat">着 ${E(r.apl)}</span>`:''}${r.seat?`<span class="seat">${E(r.seat)}</span>`:''}</div>`:''}${r.p?`<p>${E(r.p)}</p>`:''}</div>${st}${chips(r.id)}</div></li>`+insB(r)});
 $('tl').innerHTML=out}
 
 function itemBtn(i){return `<button class="it" data-id="${esc(i.id)}" aria-pressed="${!!i.done}"><span class="ck"></span>${dot(i.cat)}<span class="nm">${esc(i.name)}</span></button>`}
@@ -367,7 +368,7 @@ const bad=['pt','pmf','pmto','pef','peto'].find(i=>$(i).closest('[data-for]').da
 if(k==='st'){const b=$('pb').value.trim();if(!b){$('perr').textContent='名前を入れてください';return}Object.assign(r,{t:nT($('pt').value),b,u:$('pu').value.trim()})}
 if(k==='mv'){const n=$('pn').value.trim();if(!n){$('perr').textContent='便名・路線を入れてください（徒歩なら「駅まで歩く」など）';return}const f=nT($('pmf').value),to=nT($('pmto').value);if(f&&to&&to<f){$('perr').textContent='到着が出発より前になっています';return}Object.assign(r,{tag:old&&old.k==='mv'?$('ptag').value:guessTag(n+' '+$('ptag').value),n,f,to,dest:$('pdest').value.trim(),from:$('pfrom').value.trim(),pl:$('ppl').value.trim(),apl:$('papl').value.trim(),seat:$('pseat').value.trim()});if(PSTOPS)r.stops=PSTOPS}
 if(k==='ev'){const b=$('peb').value.trim();if(!b){$('perr').textContent='名前を入れてください';return}const f=nT($('pef').value),to=nT($('peto').value);if(f&&to&&to<f){$('perr').textContent='終了が開始より前になっています';return}Object.assign(r,{b,f,to,who:$('pwho').value.trim()})}
-if(old)S.plan[S.plan.indexOf(old)]=r;else if($('pch').dataset.auto==='1'&&tOf(r))r.ch=chFor(tOf(r),dayOfCh(r.ch));S.plan.push(r);if(PEXTRA&&r.k==='mv'){PEXTRA.forEach((l,i)=>S.plan.push(Object.assign({k:'mv',id:'p'+Date.now()+'x'+i,ch:r.ch},l,l.stops&&l.stops.length?{}:{stops:undefined})));PEXTRA=null}
+if(old)S.plan[S.plan.indexOf(old)]=r;else{if($('pch').dataset.auto==='1'&&tOf(r))r.ch=chFor(tOf(r),dayOfCh(r.ch));S.plan.push(r)}if(PEXTRA&&r.k==='mv'){PEXTRA.forEach((l,i)=>S.plan.push(Object.assign({k:'mv',id:'p'+Date.now()+'x'+i,ch:r.ch},l,l.stops&&l.stops.length?{}:{stops:undefined})));PEXTRA=null}
 savePlan();all();snap();closeSheet($('sheet'));toast(old?'保存しました':'予定を追加しました')});
 $('pdel').onclick=()=>{const i=S.plan.findIndex(x=>x.id===EDID);if(i<0)return;const r=S.plan[i];S.plan.splice(i,1);savePlan();all();snap();closeSheet($('sheet'));toast('予定を削除しました',()=>{S.plan.splice(i,0,r);savePlan();all();snap()})};
 $('pcancel').onclick=()=>closeSheet($('sheet'));
