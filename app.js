@@ -1,4 +1,4 @@
-const APPV='2026-12-27d';
+const APPV='2026-12-27e';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -205,9 +205,16 @@ $('restc').textContent=`${r.filter(i=>i.done).length}/${r.length}`;
 }
 
 function arc(a0,a1,r0,r1){const p=(a,r)=>[130+r*Math.cos(a*Math.PI/180),130+r*Math.sin(a*Math.PI/180)];const[x0,y0]=p(a0,r1),[x1,y1]=p(a1,r1),[x2,y2]=p(a1,r0),[x3,y3]=p(a0,r0);return `M${x0} ${y0}A${r1} ${r1} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 0 0 ${x3} ${y3}Z`}
-$('elist').addEventListener('change',e=>{const t=e.target.closest('[data-rn]');if(!t)return;const i=S.items.find(x=>x.id===t.dataset.rn);if(!i)return;const v=t.value.trim();
-if(!v){t.value=i.name;return}if(v!==i.name){i.name=v;save();drawItems();snap();toast('名前を変えました')}});
-$('elist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-rn]')){e.preventDefault();e.target.blur()}});
+// 持ち物の名前：ダブルタップ（キーボードはEnter）で書き換える
+const renStart=sp=>{const i=S.items.find(x=>x.id===sp.dataset.rn);if(!i)return;const inp=document.createElement('input');inp.className='ern ern-on';inp.value=i.name;inp.maxLength=60;inp.enterKeyHint='done';inp.setAttribute('aria-label',i.name+'の名前');
+let done=false;const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v&&v!==i.name){i.name=v;save();drawItems();toast('名前を変えました')}drawEd();snap()};
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}if(e.key==='Escape'){e.preventDefault();fin(false)}});inp.addEventListener('blur',()=>fin(true));
+sp.replaceWith(inp);inp.focus();inp.select()};
+let RNT=0,RNID='';
+$('elist').addEventListener('pointerup',e=>{const sp=e.target.closest('span[data-rn]');if(!sp)return;const now=Date.now();
+if(RNID===sp.dataset.rn&&now-RNT<350){RNT=0;RNID='';e.preventDefault();renStart(sp)}else{RNT=now;RNID=sp.dataset.rn}});
+$('elist').addEventListener('dblclick',e=>{const sp=e.target.closest('span[data-rn]');if(sp){e.preventDefault();renStart(sp)}});
+$('elist').addEventListener('keydown',e=>{const sp=e.target.closest('span[data-rn]');if(sp&&(e.key==='Enter'||e.key==='F2')){e.preventDefault();renStart(sp)}});
 $('wg').innerHTML=CATS.map((c,i)=>{const a0=-90-36+i*72,a1=a0+72,m=(a0+36)*Math.PI/180,x=130+92*Math.cos(m),y=130+92*Math.sin(m);
 return `<g class="sg" data-i="${i}"><path d="${arc(a0+1,a1-1,62,124)}" fill="${c.c}"/><g transform="translate(${x-12} ${y-12})" color="${c.fg}" fill="${c.fg}" pointer-events="none"><svg width="24" height="24" viewBox="0 0 24 24">${ICON[c.id]}</svg></g></g>`}).join('');
 
@@ -218,7 +225,7 @@ const sel=light();S.sel=sel;const c=CATS[sel];
 $('wheel').setAttribute('aria-label',`カテゴリ：${c.name}（光を動かして選ぶ）`);
 $('tabs').innerHTML=CATS.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===sel}"><i style="background:${x.c}"></i>${x.name}</button>`).join('');
 const list=S.items.filter(i=>i.cat===c.id);
-$('elist').innerHTML=list.map(i=>`<div class="er"><input class="ern" data-rn="${esc(i.id)}" value="${esc(i.name)}" maxlength="60" enterkeyhint="done" aria-label="${esc(i.name)}の名前を変える"><button data-must="${esc(i.id)}" aria-pressed="${!!i.must}">必須</button><button data-del="${esc(i.id)}" aria-label="${esc(i.name)}を削除">削除</button></div>`).join('')||'<p class="note">このカテゴリの持ち物はまだありません</p>';
+$('elist').innerHTML=list.map(i=>`<div class="er"><span class="ern" data-rn="${esc(i.id)}" tabindex="0" role="button" aria-label="${esc(i.name)}（ダブルタップで名前を変える）">${esc(i.name)}</span><button data-must="${esc(i.id)}" aria-pressed="${!!i.must}">必須</button><button data-del="${esc(i.id)}" aria-label="${esc(i.name)}を削除">削除</button></div>`).join('')||'<p class="note">このカテゴリの持ち物はまだありません</p>';
 $('ed').classList.toggle('on',S.edit);$('editBtn').setAttribute('aria-expanded',S.edit);$('editBtn').style.display=S.edit?'none':'block';
 }
 const goto=i=>{const cur=selOf(S.rot);let d=i-cur;if(d>2)d-=5;if(d<-2)d+=5;S.rot=Math.round(S.rot/72)*72+d*72;drawEd();snap()};

@@ -407,7 +407,7 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 .tabs button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
 .tabs i{width:12px;height:12px;border-radius:50%}
 .er{display:flex;align-items:center;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}
-.er span{flex:1}.ern{flex:1;min-width:0;border:0;font-size:16px !important;border-bottom:1.5px dashed var(--line);background:none;font:inherit;color:inherit;padding:8px 2px;border-radius:0}.ern:focus{outline:none;border-bottom-color:var(--ink);background:var(--card)}
+.er span{flex:1}.ern{flex:1;min-width:0;padding:8px 2px;cursor:text;touch-action:manipulation;-webkit-user-select:none;user-select:none;overflow-wrap:anywhere}.ern:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}.ern-on{border:0;border-bottom:2px solid var(--ink);background:var(--card);font:inherit;font-size:16px;color:inherit;border-radius:0;outline:none;-webkit-user-select:text;user-select:text}
 .er button{min-height:36px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-size:14px}
 .er button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .add{display:flex;gap:8px;margin-top:12px}
