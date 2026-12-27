@@ -1,4 +1,4 @@
-const APPV='2026-12-27o';
+const APPV='2026-12-27p';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -101,10 +101,10 @@ const TK='tabibi-trip:',LEG='t-legacy';
 let S={tid:LEG,name:'東京（見本）',place:'東京',date:D,end:D,who:'',plan:PLAN0,chs:CHS0,items:ITEMS0,money:MONEY0,budget:null,demo:false,dm:400,sel:0,rot:0,edit:false};
 let NOTRIP=false;
 // 旅行は1つずつ別々に保存する（この端末の localStorage に控え、IndexedDB にも同じものを置く）
-const tripData=()=>({cover:S.cover||'',tid:S.tid,sid:S.sid||'',ro:!!S.ro,ts0:S.ts0||0,name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget,ts:Date.now()});
+const tripData=()=>({wxlog:S.wxlog||null,cover:S.cover||'',tid:S.tid,sid:S.sid||'',ro:!!S.ro,ts0:S.ts0||0,name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget,ts:Date.now()});
 const readTrip=tid=>{try{const v=JSON.parse(localStorage.getItem(TK+tid)||'null');return v&&Array.isArray(v.plan)?Object.assign(v,{tid}):null}catch(e){return null}};
 const allTrips=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(TK)){const v=readTrip(k.slice(TK.length));if(v)a.push(v)}}}catch(e){}return a};
-function applyTrip(v){if(Array.isArray(v.plan)){const seen=new Set();v.plan=v.plan.filter(r=>{if(!r||!r.id)return true;if(seen.has(r.id))return false;seen.add(r.id);return true})}S.cover=v.cover||'';S.tid=v.tid;S.sid=v.sid||'';S.ro=!!v.ro;S.tmp=false;S.view=null;S.ts0=v.ts0||0;S.name=v.name||'旅行';S.place=typeof v.place==='string'?v.place:'';if(v.date)S.date=v.date;S.end=v.end&&v.end>=S.date?v.end:S.date;S.who=typeof v.who==='string'?v.who:'';S.plan=Array.isArray(v.plan)?v.plan:[];S.chs=Array.isArray(v.chs)&&v.chs.length?v.chs:CHS_DEF.map(c=>Object.assign({},c));S.items=Array.isArray(v.items)?v.items:[];S.money=Array.isArray(v.money)?v.money:[];S.budget=v.budget!=null?v.budget:null}
+function applyTrip(v){if(Array.isArray(v.plan)){const seen=new Set();v.plan=v.plan.filter(r=>{if(!r||!r.id)return true;if(seen.has(r.id))return false;seen.add(r.id);return true})}S.cover=v.cover||'';S.wxlog=v.wxlog&&typeof v.wxlog==='object'&&typeof v.wxlog.code==='number'?v.wxlog:null;S.tid=v.tid;S.sid=v.sid||'';S.ro=!!v.ro;S.tmp=false;S.view=null;S.ts0=v.ts0||0;S.name=v.name||'旅行';S.place=typeof v.place==='string'?v.place:'';if(v.date)S.date=v.date;S.end=v.end&&v.end>=S.date?v.end:S.date;S.who=typeof v.who==='string'?v.who:'';S.plan=Array.isArray(v.plan)?v.plan:[];S.chs=Array.isArray(v.chs)&&v.chs.length?v.chs:CHS_DEF.map(c=>Object.assign({},c));S.items=Array.isArray(v.items)?v.items:[];S.money=Array.isArray(v.money)?v.money:[];S.budget=v.budget!=null?v.budget:null}
 try{let cur=localStorage.getItem('tabibi-cur');
 if(cur===null){cur='';const old=JSON.parse(localStorage.getItem('tabibi-v1')||'null');// 前の版（旅行1つだけ）のデータを最初の旅として引き継ぐ。はじめての人は空の一覧から
 if(old&&Array.isArray(old.plan)&&old.plan.length){cur=LEG;localStorage.setItem(TK+LEG,JSON.stringify(Object.assign({},old,{tid:LEG,ts:Date.now()})))}
@@ -583,11 +583,15 @@ const todayJ=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const dayDiff=(a,b)=>Math.round((new Date(a+'T00:00:00Z')-new Date(b+'T00:00:00Z'))/864e5);
 async function getJSON(url){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
 try{const r=await fetch(url,{signal:ac.signal,referrerPolicy:'no-referrer',credentials:'omit',cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);return await r.json()}finally{clearTimeout(t)}}
-async function geocode(name){const key='tabibi-geo:'+name;try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&typeof c.lat==='number')return c}catch(e){}
+// よく行く地名は手元の表で引く（外に名前を送らずに済み、日本語の地名で見つからないことも防ぐ）
+const GEO_JP={'札幌':[43.06,141.35],'函館':[41.77,140.73],'小樽':[43.19,141],'旭川':[43.77,142.37],'青森':[40.82,140.74],'盛岡':[39.7,141.15],'仙台':[38.27,140.87],'秋田':[39.72,140.1],'山形':[38.24,140.36],'福島':[37.75,140.47],'水戸':[36.37,140.47],'宇都宮':[36.56,139.88],'日光':[36.75,139.6],'前橋':[36.39,139.06],'高崎':[36.32,139],'さいたま':[35.86,139.65],'大宮':[35.91,139.62],'千葉':[35.61,140.12],'舞浜':[35.63,139.88],'東京':[35.68,139.77],'新宿':[35.69,139.7],'渋谷':[35.66,139.7],'池袋':[35.73,139.71],'上野':[35.71,139.77],'秋葉原':[35.7,139.77],'お台場':[35.63,139.78],'横浜':[35.44,139.64],'川崎':[35.53,139.7],'鎌倉':[35.32,139.55],'箱根':[35.23,139.1],'新潟':[37.92,139.04],'富山':[36.7,137.21],'金沢':[36.56,136.66],'福井':[36.06,136.22],'甲府':[35.66,138.57],'長野':[36.65,138.18],'軽井沢':[36.34,138.63],'岐阜':[35.42,136.76],'静岡':[34.98,138.38],'浜松':[34.71,137.73],'名古屋':[35.17,136.88],'栄':[35.17,136.91],'津':[34.73,136.51],'伊勢':[34.49,136.71],'大津':[35.02,135.85],'京都':[35.01,135.77],'大阪':[34.69,135.5],'梅田':[34.7,135.5],'難波':[34.66,135.5],'なんば':[34.66,135.5],'ユニバ':[34.67,135.43],'神戸':[34.69,135.19],'三ノ宮':[34.69,135.2],'三宮':[34.69,135.2],'姫路':[34.83,134.69],'明石':[34.65,134.99],'奈良':[34.69,135.8],'和歌山':[34.23,135.17],'白浜':[33.68,135.35],'鳥取':[35.5,134.24],'松江':[35.47,133.05],'出雲':[35.37,132.75],'岡山':[34.66,133.92],'倉敷':[34.6,133.77],'広島':[34.39,132.46],'宮島':[34.3,132.32],'尾道':[34.41,133.2],'山口':[34.19,131.47],'下関':[33.96,130.94],'徳島':[34.07,134.56],'高松':[34.34,134.05],'松山':[33.84,132.77],'高知':[33.56,133.53],'福岡':[33.59,130.4],'博多':[33.59,130.42],'天神':[33.59,130.4],'北九州':[33.88,130.88],'小倉':[33.88,130.88],'佐賀':[33.25,130.3],'長崎':[32.75,129.88],'熊本':[32.8,130.71],'大分':[33.24,131.61],'別府':[33.28,131.49],'宮崎':[31.91,131.42],'鹿児島':[31.6,130.56],'那覇':[26.21,127.68],'沖縄':[26.21,127.68]};
+function geoLocal(name){const n=String(name).replace(/[都府県市駅]$/,'').replace(/\s/g,'');if(GEO_JP[n])return {lat:GEO_JP[n][0],lon:GEO_JP[n][1],label:n};
+const k=Object.keys(GEO_JP).filter(x=>x.length>=2&&n.startsWith(x)).sort((a,b)=>b.length-a.length)[0];return k?{lat:GEO_JP[k][0],lon:GEO_JP[k][1],label:k}:null}
+async function geocode(name){const lc=geoLocal(name);if(lc)return lc;const key='tabibi-geo:'+name;try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&typeof c.lat==='number')return c}catch(e){}
 const j=await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ja&format=json&name='+encodeURIComponent(name));
 const g=j&&Array.isArray(j.results)&&j.results[0];if(!g||typeof g.latitude!=='number')return null;
 const v={lat:+g.latitude.toFixed(2),lon:+g.longitude.toFixed(2),label:String(g.name||name)};try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}return v}
-const fmtWx=w=>`<b>${esc(WXC[w.code]??'—')}</b> ${Math.round(w.max)}℃／${Math.round(w.min)}℃${w.pop!=null?'・降水'+w.pop+'%':''}`;
+const fmtWx=w=>`<b>${esc(WXC[w.code]??'—')}</b> ${Math.round(w.max)}℃／${Math.round(w.min)}℃${w.pop!=null?'・降水'+w.pop+'%':''}${w.past&&w.rain>=1?'・降水量 '+Math.round(w.rain)+'mm':''}`;
 function wxCardHTML(){if(!WXD||WXD.place!==wxPlace())return '';
 if(WXD.past)return `<p class="wx">${esc(WXD.label)}の当日は${fmtWx(WXD)}</p>`;
 const t=new Date(WXD.at);return `<p class="wx">${esc(WXD.label)}は${fmtWx(WXD)}<br><span>${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}時点の予報</span></p>`}
@@ -596,14 +600,18 @@ if(msg)s=`<span>${esc(msg)}</span>`;else if(WXD&&WXD.place===wxPlace())s=`<span>
 // 現在地の天気は出さない。行き先の天気だけ
 el.innerHTML=s;el.hidden=!s}
 async function loadWx(){const place=wxPlace(),t0=todayJ(),date=S.date<=t0&&t0<=(S.end||S.date)?t0:S.date;if(!place)return drawWx('');
-const d=dayDiff(date,todayJ());if(d<-60){WXD=null;drawWx('');drawNext();return}
+const d=dayDiff(date,todayJ());if(d<0&&S.wxlog&&S.wxlog.date===date){WXD=Object.assign({},S.wxlog,{place,past:true});drawWx();drawNext();return}
+if(d<-60){WXD=null;drawWx('');drawNext();return}
 if(d>15){WXD=null;drawWx(`天気予報は旅行の16日前から出ます`);drawNext();return}
 const ck='tabibi-wx:'+place+':'+date;try{const c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.at<36e5){WXD=c;drawWx();drawNext();return}}catch(e){}
 try{const g=await geocode(place);if(!g){drawWx(`「${place}」では天気が見つかりません（✎で場所を変更）`);return}
 const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,${d<0?'precipitation_sum':'precipitation_probability_max'}&timezone=Asia%2FTokyo&start_date=${date}&end_date=${date}`);
 const y=j&&j.daily;if(!y||!Array.isArray(y.weather_code)||!y.weather_code.length)throw new Error('no data');
-WXD={past:d<0,place,date,label:g.label,code:y.weather_code[0],max:y.temperature_2m_max[0],min:y.temperature_2m_min[0],pop:d<0?null:(y.precipitation_probability_max?.[0]??null),at:Date.now()};
-try{sessionStorage.setItem(ck,JSON.stringify(WXD))}catch(e){}drawWx();drawNext()}catch(e){if(d<0){WXD=null;drawWx('');return}drawWx(navigator.onLine===false?'オフラインのため天気を読み込めません':'天気を読み込めませんでした')}}
+WXD={past:d<0,place,date,label:g.label,code:y.weather_code[0],max:y.temperature_2m_max[0],min:y.temperature_2m_min[0],pop:d<0?null:(y.precipitation_probability_max?.[0]??null),rain:d<0&&Array.isArray(y.precipitation_sum)?y.precipitation_sum[0]:null,at:Date.now()};
+try{sessionStorage.setItem(ck,JSON.stringify(WXD))}catch(e){}
+// 終わった旅の当日の天気は、旅の記録として残す（あとで見返せるように）
+if(d<0){S.wxlog={date,label:g.label,code:WXD.code,max:WXD.max,min:WXD.min,rain:Array.isArray(y.precipitation_sum)?y.precipitation_sum[0]:null};save()}
+drawWx();drawNext()}catch(e){if(d<0){WXD=null;drawWx('');return}drawWx(navigator.onLine===false?'オフラインのため天気を読み込めません':'天気を読み込めませんでした')}}
 function hereWx(){const b=$('wxHere');if(!('geolocation' in navigator)){toast('この端末では現在地を使えません');return}
 if(b){b.disabled=true;b.textContent='現在地を確認中…'}
 navigator.geolocation.getCurrentPosition(async p=>{
@@ -618,7 +626,7 @@ $('wx').addEventListener('click',e=>{if(e.target.closest('#wxHere'))hereWx()});
 
 // ===== バックアップ（書き出し・読み込み） =====
 // 書き出す：予定・持ち物・お金に加えて、その旅の写真・動画も1つのファイルにまとめる
-$('bkOut').onclick=async()=>{const data={app:'tabibi',v:1,exported:new Date().toISOString(),name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget};
+$('bkOut').onclick=async()=>{const data={app:'tabibi',v:1,exported:new Date().toISOString(),name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget,wxlog:S.wxlog||null};
 const ms=ALLMEM.filter(m=>(m.trip||LEG)===S.tid);const fn=`tabibi-${(S.name||'trip').replace(/[^\p{L}\p{N}_-]+/gu,'')}-${S.date}.json`;let parts;
 if(ms.length&&ASSETS&&ASSETS.blob){const b64=bl=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=ng;r.readAsDataURL(bl)});
 parts=['{"app":"tabibi-media","v":1,"trip":',JSON.stringify({name:S.name,date:S.date}),',"tripData":',JSON.stringify(data),',"media":['];let n=0;
@@ -661,7 +669,7 @@ if(!cand&&d.tripData&&d.tripData.app==='tabibi'){await importData(d.tripData);ca
 let tid=cand?cand.tid:null;
 if(!tid&&NOTRIP){const nm=String(t.name||'旅').slice(0,60),dt=/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')?t.date:todayJ();
 if(!await askModal(`「${nm}」の旅を作って入れますか？`,`写真・動画 ${L.length}件を入れる旅を、${dt} の日付で作ります。\n予定はあとから入れられます。`,[{label:'キャンセル',value:false},{label:'作って入れる',value:true}]))return;
-flush();tid=newTid();S.tid=tid;NOTRIP=false;S.name=nm;S.place='';S.date=dt;S.end=dt;S.who='';S.plan=[];S.items=[];S.money=[];S.budget=null;save();fresh=true;cand={tid,name:nm}}
+flush();tid=newTid();S.tid=tid;NOTRIP=false;S.name=nm;S.place='';S.date=dt;S.end=dt;S.who='';S.plan=[];S.items=[];S.money=[];S.budget=null;S.wxlog=null;save();fresh=true;cand={tid,name:nm}}
 if(!tid){
 if(!await askModal(`「${S.name}」に入れますか？`,`このファイルは「${String(t.name||'')} ${String(t.date||'')}」の記録です。\n同じ旅が見つからなかったので、いま開いている旅に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;tid=S.tid}
 else if(!fresh&&!await askModal(`「${cand.name}」に記録を入れますか？`,`写真・動画 ${L.length}件を、旅の「記録」に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;
@@ -683,7 +691,7 @@ const nm=typeof d.name==='string'?d.name.slice(0,60):'旅行';
 const dd=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')?d.date:'',same=allTrips().map(x=>x.tid===S.tid&&!NOTRIP?tripData():x).find(x=>x.name===nm&&x.date===dd&&!(x.plan||[]).length);
 const ok=await askModal(`「${nm}」を読み込みますか？`,same?'予定のまだない同じ旅に、予定と持ち物を入れます。':'新しい旅として一覧に追加します。\nいまの旅はそのまま残ります。',[{label:'キャンセル',value:false},{label:same?'入れる':'追加する',value:true}]);if(!ok)return;flush();const tid=same?same.tid:newTid();if(same&&S.tid!==tid){const v=readTrip(tid);if(v){applyTrip(v)}}S.tid=tid;NOTRIP=false;
 S.name=nm;S.place=typeof d.place==='string'?d.place.slice(0,60):'';if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||''))S.date=d.date;S.end=/^\d{4}-\d{2}-\d{2}$/.test(d.end||'')&&d.end>=S.date?d.end:S.date;S.who=typeof d.who==='string'?d.who.slice(0,40):'';
-S.plan=plan;if(chs&&chs.length)S.chs=chs;if(items)S.items=items;if(money)S.money=money;S.budget=typeof d.budget==='number'&&d.budget>=0?d.budget:null;
+S.plan=plan;if(chs&&chs.length)S.chs=chs;if(items)S.items=items;if(money)S.money=money;S.budget=typeof d.budget==='number'&&d.budget>=0?d.budget:null;{const w=d.wxlog;S.wxlog=w&&typeof w==='object'&&typeof w.code==='number'&&typeof w.date==='string'?{date:w.date.slice(0,10),label:String(w.label||'').slice(0,40),code:w.code,max:+w.max,min:+w.min,rain:typeof w.rain==='number'?w.rain:null}:null}
 save();closeSheet($('tsheet'));switchTrip(tid);toast('一覧に追加しました');
 // 見本の旅が残っていたら、消すか聞く
 const sm=allTrips().filter(x=>/（見本）$/.test(x.name||'')&&x.tid!==tid);
