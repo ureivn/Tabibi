@@ -1,7 +1,7 @@
 // オフラインでも開けるようにする仕組み（Service Worker）
 // アプリ本体は「まずネット、だめなら保存しておいた分」。フォントは一度読んだら保存した分を使う。
 // 天気など外のサイトへの通信には手を出さない。
-const VERSION = 'tabibi-2026-12-27a';
+const VERSION = 'tabibi-2026-12-27b';
 const SHELL = ['./', './index.html', './app.js', './store.js', './fonts/fonts.css',
   './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 
@@ -29,7 +29,8 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  e.respondWith(fetch(req).then(res => {
+  // 毎回サーバーに新しい版がないか確かめる（ブラウザの一時保存に古い版が残らないように）
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true })

@@ -1,3 +1,4 @@
+const APPV='2026-12-27b';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -602,7 +603,7 @@ $('wx').addEventListener('click',e=>{if(e.target.closest('#wxHere'))hereWx()});
 $('bkOut').onclick=()=>{const data={app:'tabibi',v:1,exported:new Date().toISOString(),name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget};
 const b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);
 a.download=`tabibi-${(S.name||'trip').replace(/[^\p{L}\p{N}_-]+/gu,'')}-${S.date}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('書き出しました')};
-$('bkIn').onclick=()=>$('bkFile').click();$('tlImp').onclick=()=>$('bkFile').click();
+$('bkIn').onclick=()=>$('bkFile').click();$('tlImp').onclick=()=>$('bkFile').click();try{const vv=document.createElement('small');vv.className='tlver';vv.textContent='版 '+APPV;$('tlImp').parentNode.appendChild(vv)}catch(e){}
 const strOK=v=>v==null||typeof v==='string';
 const cleanArr=(a,keys)=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).slice(0,500).map(x=>{const o={};for(const k of keys)if(k in x)o[k]=x[k];return o}):null;
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -618,7 +619,10 @@ const t=d.trip||{};let cand=allTrips().find(x=>x.name===t.name&&x.date===t.date)
 // 旅そのものも入っているファイルなら、旅がまだ無いときは先に旅を作る（1ファイルで済むように）
 if(!cand&&d.tripData&&d.tripData.app==='tabibi'){await importData(d.tripData);cand=allTrips().find(x=>x.name===t.name&&x.date===t.date);fresh=!!cand;if(!cand)return}
 let tid=cand?cand.tid:null;
-if(!tid){if(NOTRIP){toast(`先に「${String(t.name||'旅')}」の旅を入れてください`);return}
+if(!tid&&NOTRIP){const nm=String(t.name||'旅').slice(0,60),dt=/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')?t.date:todayJ();
+if(!await askModal(`「${nm}」の旅を作って入れますか？`,`写真・動画 ${L.length}件を入れる旅を、${dt} の日付で作ります。\n予定はあとから入れられます。`,[{label:'キャンセル',value:false},{label:'作って入れる',value:true}]))return;
+flush();tid=newTid();S.tid=tid;NOTRIP=false;S.name=nm;S.place='';S.date=dt;S.end=dt;S.who='';S.plan=[];S.items=[];S.money=[];S.budget=null;save();fresh=true;cand={tid,name:nm}}
+if(!tid){
 if(!await askModal(`「${S.name}」に入れますか？`,`このファイルは「${String(t.name||'')} ${String(t.date||'')}」の記録です。\n同じ旅が見つからなかったので、いま開いている旅に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;tid=S.tid}
 else if(!fresh&&!await askModal(`「${cand.name}」に記録を入れますか？`,`写真・動画 ${L.length}件を、旅の「記録」に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;
 closeSheet($('tsheet'));if(!$('tlist').hidden)closeList();if(S.tid!==tid)switchTrip(tid,2);else{PG.scrollTo({left:2*PG.clientWidth})}
@@ -636,7 +640,8 @@ if(!plan||plan.some(r=>!['st','mv','ev'].includes(r.k)||!strOK(r.t)||!strOK(r.f)
 plan.forEach(r=>{if(r.link&&!/^https:\/\//.test(String(r.link)))delete r.link;if(r.stops&&!Array.isArray(r.stops))delete r.stops});
 if(money)money.forEach(m=>{m.yen=Math.max(0,Number(m.yen)||0)});
 const nm=typeof d.name==='string'?d.name.slice(0,60):'旅行';
-const ok=await askModal(`「${nm}」を読み込みますか？`,'新しい旅として一覧に追加します。\nいまの旅はそのまま残ります。',[{label:'キャンセル',value:false},{label:'追加する',value:true}]);if(!ok)return;flush();const tid=newTid();S.tid=tid;NOTRIP=false;
+const dd=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')?d.date:'',same=allTrips().map(x=>x.tid===S.tid&&!NOTRIP?tripData():x).find(x=>x.name===nm&&x.date===dd&&!(x.plan||[]).length);
+const ok=await askModal(`「${nm}」を読み込みますか？`,same?'予定のまだない同じ旅に、予定と持ち物を入れます。':'新しい旅として一覧に追加します。\nいまの旅はそのまま残ります。',[{label:'キャンセル',value:false},{label:same?'入れる':'追加する',value:true}]);if(!ok)return;flush();const tid=same?same.tid:newTid();if(same&&S.tid!==tid){const v=readTrip(tid);if(v){applyTrip(v)}}S.tid=tid;NOTRIP=false;
 S.name=nm;S.place=typeof d.place==='string'?d.place.slice(0,60):'';if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||''))S.date=d.date;S.end=/^\d{4}-\d{2}-\d{2}$/.test(d.end||'')&&d.end>=S.date?d.end:S.date;S.who=typeof d.who==='string'?d.who.slice(0,40):'';
 S.plan=plan;if(chs&&chs.length)S.chs=chs;if(items)S.items=items;if(money)S.money=money;S.budget=typeof d.budget==='number'&&d.budget>=0?d.budget:null;
 save();closeSheet($('tsheet'));switchTrip(tid);toast('一覧に追加しました');
