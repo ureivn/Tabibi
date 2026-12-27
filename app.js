@@ -1,4 +1,4 @@
-const APPV='2026-12-27b';
+const APPV='2026-12-27c';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -600,9 +600,18 @@ e=>{drawWx();toast(e.code===1?'位置情報がオフです（設定 → Safari �
 $('wx').addEventListener('click',e=>{if(e.target.closest('#wxHere'))hereWx()});
 
 // ===== バックアップ（書き出し・読み込み） =====
-$('bkOut').onclick=()=>{const data={app:'tabibi',v:1,exported:new Date().toISOString(),name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget};
-const b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);
-a.download=`tabibi-${(S.name||'trip').replace(/[^\p{L}\p{N}_-]+/gu,'')}-${S.date}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('書き出しました')};
+// 書き出す：予定・持ち物・お金に加えて、その旅の写真・動画も1つのファイルにまとめる
+$('bkOut').onclick=async()=>{const data={app:'tabibi',v:1,exported:new Date().toISOString(),name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget};
+const ms=ALLMEM.filter(m=>(m.trip||LEG)===S.tid);const fn=`tabibi-${(S.name||'trip').replace(/[^\p{L}\p{N}_-]+/gu,'')}-${S.date}.json`;let parts;
+if(ms.length&&ASSETS&&ASSETS.blob){const b64=bl=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=ng;r.readAsDataURL(bl)});
+parts=['{"app":"tabibi-media","v":1,"trip":',JSON.stringify({name:S.name,date:S.date}),',"tripData":',JSON.stringify(data),',"media":['];let n=0;
+for(const [i,m] of ms.entries()){toast(`まとめています… ${i+1}/${ms.length}`);try{const bl=await ASSETS.blob(m.asset);if(!bl)continue;const type=bl.type||(m.kind==='video'?'video/mp4':'image/jpeg');
+const meta={src:m.src||m.asset,kind:m.kind,type,scene:m.scene||'',label:m.label||'',note:m.note||'',grp:m.grp||'',ts:m.ts||0};
+parts.push((n?',':'')+JSON.stringify(meta).slice(0,-1)+',"data":"',await b64(bl),'"}');n++}catch(e){}}parts.push(']}')}
+else parts=[JSON.stringify(data,null,1)];
+const file=new File(parts,fn,{type:'application/json'});
+try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});toast('書き出しました');return}}catch(e){if(e&&e.name==='AbortError'){toast('書き出しをやめました');return}}
+const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('書き出しました（ファイルアプリの「ダウンロード」に入ります）')};
 $('bkIn').onclick=()=>$('bkFile').click();$('tlImp').onclick=()=>$('bkFile').click();try{const vv=document.createElement('small');vv.className='tlver';vv.textContent='版 '+APPV;$('tlImp').parentNode.appendChild(vv)}catch(e){}
 const strOK=v=>v==null||typeof v==='string';
 const cleanArr=(a,keys)=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).slice(0,500).map(x=>{const o={};for(const k of keys)if(k in x)o[k]=x[k];return o}):null;

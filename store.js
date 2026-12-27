@@ -68,6 +68,15 @@
       await ensureUrl(id);
       return { id };
     },
+    // 書き出し用：保存している写真・動画を1つのデータに戻して返す
+    async blob(id) {
+      const v = await run('blobs', 'readonly', s => s.get(id));
+      if (!v) return null;
+      if (v instanceof Blob) return v;
+      const parts = [];
+      for (let i = 0; i < (v.chunks || 0); i++) { const p = await run('blobs', 'readonly', s => s.get(id + ':' + i)); if (!p) return null; parts.push(p); }
+      return new Blob(parts, { type: v.type || '' });
+    },
     async delete(id) {
       const v = await run('blobs', 'readonly', s => s.get(id)).catch(() => null);
       if (v && v.chunks) for (let i = 0; i < v.chunks; i++) await run('blobs', 'readwrite', s => s.delete(id + ':' + i));
