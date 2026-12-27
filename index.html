@@ -219,6 +219,12 @@ body.ro #tl li[data-edit]{cursor:default}
 .tkm b{font-size:20px;line-height:1.25}.tkm small{font-size:13px;color:var(--sub);font-weight:700}
 .tk[aria-current=true] .tkm{border-color:#00b4d8}
 .tlimp{text-align:center;margin:28px 0 96px}.tlver{display:block;margin-top:6px;font-size:11px;color:var(--sub);opacity:.7}.tlimp .lbtn{text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.ptr{position:fixed;left:50%;top:env(safe-area-inset-top,0px);z-index:60;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.16);display:grid;place-items:center;transform:translate(-50%,-56px);opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:none}
+.ptr-i{font-weight:700;color:var(--sub);transition:transform .2s ease;font-size:18px;line-height:1}
+.ptr.ready .ptr-i{transform:rotate(180deg);color:var(--ink)}
+.ptr.spin .ptr-i{font-size:0;width:20px;height:20px;border:2.5px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:ptrS .7s linear infinite;transform:none}
+@keyframes ptrS{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ptr.spin .ptr-i{animation-duration:1.6s}}
 .cmh{margin:4px 0 4px;font-size:15px}
 .cmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .cmgrid button{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:10px;overflow:hidden;background:#1d2b33;cursor:pointer}

@@ -1,4 +1,4 @@
-const APPV='2026-12-27e';
+const APPV='2026-12-27f';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -623,6 +623,20 @@ const file=new File(parts,fn,{type:'application/json'});
 try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});toast('書き出しました');return}}catch(e){if(e&&e.name==='AbortError'){toast('書き出しをやめました');return}}
 const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('書き出しました（ファイルアプリの「ダウンロード」に入ります）')};
 $('bkIn').onclick=()=>$('bkFile').click();$('tlImp').onclick=()=>$('bkFile').click();try{const vv=document.createElement('small');vv.className='tlver';vv.textContent='版 '+APPV;$('tlImp').parentNode.appendChild(vv)}catch(e){}
+// 引っぱって更新：ホーム画面のアプリにはSafariのような引っぱって更新が無いので自前で用意する
+(()=>{const SA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(!SA)return;
+const ind=document.createElement('div');ind.className='ptr';ind.setAttribute('aria-hidden','true');ind.innerHTML='<span class="ptr-i">↓</span>';document.body.appendChild(ind);
+const TH=80;let sc=null,y0=0,x0=0,dy=0,on=false,busy=false;
+const set=(d,txt)=>{ind.style.transform=`translate(-50%,${Math.min(d,110)-56}px)`;ind.style.opacity=String(Math.min(1,d/TH));ind.classList.toggle('ready',d>=TH)};
+addEventListener('touchstart',e=>{if(busy||e.touches.length!==1)return;const t=e.target;if(t.closest('input,textarea,select,.sheet:not([hidden]),#wheel,[contenteditable]'))return;
+sc=t.closest('.pg,.tlist');if(!sc||sc.scrollTop>0){sc=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;on=false},{passive:true});
+addEventListener('touchmove',e=>{if(!sc)return;const t=e.touches[0],d=t.clientY-y0,dx=t.clientX-x0;
+if(!on){if(Math.abs(dx)>Math.abs(d)||d<=0||sc.scrollTop>0){if(Math.abs(dx)>8||d<0)sc=null;return}on=true;ind.style.transition='none'}
+dy=d*.55;set(dy)},{passive:true});
+const end=()=>{if(!sc)return;const go=on&&dy>=TH;sc=null;on=false;ind.style.transition='';
+if(go){busy=true;ind.classList.add('spin');ind.style.transform='translate(-50%,24px)';ind.style.opacity='1';try{flush()}catch(_){}setTimeout(()=>location.reload(),350)}
+else{ind.style.transform='translate(-50%,-56px)';ind.style.opacity='0';ind.classList.remove('ready')}};
+addEventListener('touchend',end,{passive:true});addEventListener('touchcancel',end,{passive:true})})();
 const strOK=v=>v==null||typeof v==='string';
 const cleanArr=(a,keys)=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).slice(0,500).map(x=>{const o={};for(const k of keys)if(k in x)o[k]=x[k];return o}):null;
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
