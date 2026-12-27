@@ -1,4 +1,4 @@
-const APPV='2026-12-27n';
+const APPV='2026-12-27o';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -589,20 +589,21 @@ const g=j&&Array.isArray(j.results)&&j.results[0];if(!g||typeof g.latitude!=='nu
 const v={lat:+g.latitude.toFixed(2),lon:+g.longitude.toFixed(2),label:String(g.name||name)};try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}return v}
 const fmtWx=w=>`<b>${esc(WXC[w.code]??'—')}</b> ${Math.round(w.max)}℃／${Math.round(w.min)}℃${w.pop!=null?'・降水'+w.pop+'%':''}`;
 function wxCardHTML(){if(!WXD||WXD.place!==wxPlace())return '';
+if(WXD.past)return `<p class="wx">${esc(WXD.label)}の当日は${fmtWx(WXD)}</p>`;
 const t=new Date(WXD.at);return `<p class="wx">${esc(WXD.label)}は${fmtWx(WXD)}<br><span>${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}時点の予報</span></p>`}
 function drawWx(msg){const el=$('wx');if(!el)return;let s='';
-if(msg)s=`<span>${esc(msg)}</span>`;else if(WXD&&WXD.place===wxPlace())s=`<span>${esc(WXD.label)} ${fmtWx(WXD)}</span>`;
-if(WXHERE)s+=`<span>現在地 いま <b>${esc(WXC[WXHERE.code]??'—')}</b> ${Math.round(WXHERE.temp)}℃</span>`;
-el.innerHTML=s+`<button type="button" id="wxHere">${WXHERE?'現在地を更新':'現在地の天気'}</button>`}
+if(msg)s=`<span>${esc(msg)}</span>`;else if(WXD&&WXD.place===wxPlace())s=`<span>${esc(WXD.label)}${WXD.past?' 当日は':''} ${fmtWx(WXD)}</span>`;
+// 現在地の天気は出さない。行き先の天気だけ
+el.innerHTML=s;el.hidden=!s}
 async function loadWx(){const place=wxPlace(),t0=todayJ(),date=S.date<=t0&&t0<=(S.end||S.date)?t0:S.date;if(!place)return drawWx('');
-const d=dayDiff(date,todayJ());if(d<0){WXD=null;drawWx('');drawNext();return}
+const d=dayDiff(date,todayJ());if(d<-60){WXD=null;drawWx('');drawNext();return}
 if(d>15){WXD=null;drawWx(`天気予報は旅行の16日前から出ます`);drawNext();return}
 const ck='tabibi-wx:'+place+':'+date;try{const c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.at<36e5){WXD=c;drawWx();drawNext();return}}catch(e){}
 try{const g=await geocode(place);if(!g){drawWx(`「${place}」では天気が見つかりません（✎で場所を変更）`);return}
-const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&start_date=${date}&end_date=${date}`);
+const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,${d<0?'precipitation_sum':'precipitation_probability_max'}&timezone=Asia%2FTokyo&start_date=${date}&end_date=${date}`);
 const y=j&&j.daily;if(!y||!Array.isArray(y.weather_code)||!y.weather_code.length)throw new Error('no data');
-WXD={place,date,label:g.label,code:y.weather_code[0],max:y.temperature_2m_max[0],min:y.temperature_2m_min[0],pop:y.precipitation_probability_max?.[0]??null,at:Date.now()};
-try{sessionStorage.setItem(ck,JSON.stringify(WXD))}catch(e){}drawWx();drawNext()}catch(e){drawWx(navigator.onLine===false?'オフラインのため天気を読み込めません':'天気を読み込めませんでした')}}
+WXD={past:d<0,place,date,label:g.label,code:y.weather_code[0],max:y.temperature_2m_max[0],min:y.temperature_2m_min[0],pop:d<0?null:(y.precipitation_probability_max?.[0]??null),at:Date.now()};
+try{sessionStorage.setItem(ck,JSON.stringify(WXD))}catch(e){}drawWx();drawNext()}catch(e){if(d<0){WXD=null;drawWx('');return}drawWx(navigator.onLine===false?'オフラインのため天気を読み込めません':'天気を読み込めませんでした')}}
 function hereWx(){const b=$('wxHere');if(!('geolocation' in navigator)){toast('この端末では現在地を使えません');return}
 if(b){b.disabled=true;b.textContent='現在地を確認中…'}
 navigator.geolocation.getCurrentPosition(async p=>{
