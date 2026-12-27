@@ -614,11 +614,13 @@ importData(d)});
 // 写真・動画のまとめファイル（app:'tabibi-media'）を、旅の記録に入れる
 async function importMedia(d){const L=Array.isArray(d.media)?d.media.filter(m=>m&&typeof m.data==='string'&&/^(image|video)\//.test(m.type||'')):[];
 if(!L.length){toast('写真や動画が入っていません');return}if(!ASSETS||!MDB){toast('この端末では写真を保存できません');return}
-const t=d.trip||{},cand=allTrips().find(x=>x.name===t.name&&x.date===t.date);
+const t=d.trip||{};let cand=allTrips().find(x=>x.name===t.name&&x.date===t.date),fresh=false;
+// 旅そのものも入っているファイルなら、旅がまだ無いときは先に旅を作る（1ファイルで済むように）
+if(!cand&&d.tripData&&d.tripData.app==='tabibi'){await importData(d.tripData);cand=allTrips().find(x=>x.name===t.name&&x.date===t.date);fresh=!!cand;if(!cand)return}
 let tid=cand?cand.tid:null;
 if(!tid){if(NOTRIP){toast(`先に「${String(t.name||'旅')}」の旅を入れてください`);return}
 if(!await askModal(`「${S.name}」に入れますか？`,`このファイルは「${String(t.name||'')} ${String(t.date||'')}」の記録です。\n同じ旅が見つからなかったので、いま開いている旅に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;tid=S.tid}
-else if(!await askModal(`「${cand.name}」に記録を入れますか？`,`写真・動画 ${L.length}件を、旅の「記録」に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;
+else if(!fresh&&!await askModal(`「${cand.name}」に記録を入れますか？`,`写真・動画 ${L.length}件を、旅の「記録」に入れます。`,[{label:'キャンセル',value:false},{label:'入れる',value:true}]))return;
 closeSheet($('tsheet'));if(!$('tlist').hidden)closeList();if(S.tid!==tid)switchTrip(tid,2);else{PG.scrollTo({left:2*PG.clientWidth})}
 const have=new Set(ALLMEM.map(m=>m.src).filter(Boolean));let n=0,skip=0,bad=0;
 for(const [i,m] of L.entries()){if(have.has(m.src)){skip++;continue}$('rvst').textContent=`記録を入れています… ${i+1}/${L.length}`;
