@@ -1,4 +1,4 @@
-const APPV='2026-12-27p';
+const APPV='2026-12-28b';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -177,10 +177,10 @@ if(skip===c){lastD=d;prev=x.r||prev;return}
 if(c!==lastC&&!x.empty&&!opened(c)){const i=chInfo.get(c);out+=`<li class="chx ph-${ph}"><button data-ch="${E(c.n)}"><span><b>${E(c.n)}</b>　${i.done?'済み ':''}${i.a?h(i.a)+'〜'+h(i.z||i.a):i.rs.length+'件'}</span><span>ひらく ▸</span></button></li>`;
 skip=c;lastC=c;lastD=d;prev=i.rs[i.rs.length-1];return}
 if(c!==lastC){const T0=x.empty?'':tog(c,true);const phChanged=!lastC||(lastC.ph||'here')!==ph||(MD&&d!==lastD&&!plain(c));
-if(phChanged){let lab=PHN[ph]||c.n;if(ph==='here'&&prev&&prev.k==='mv'&&prev.dest&&(lastC&&lastC.ph==='go'))lab=`${prev.to?h(prev.to)+' ':''}${E(prev.dest)}に着いたら、ここから現地`;
+if(phChanged){let lab=PHN[ph]||c.n;if(ph==='here'&&plain(c)&&prev&&prev.k==='mv'&&prev.dest&&(lastC&&lastC.ph==='go'))lab=`${prev.to?h(prev.to)+' ':''}${E(prev.dest)}に着いたら、ここから現地`;
 else if(ph==='home'&&lastC)lab='ここから帰り';if(!plain(c))lab+=`・${E(c.n)}`;
-if(!(MD&&d!==lastD&&ph==='here'&&plain(c)&&lastC&&lastC.ph==='here'))out+=`<li class="phm ph-${ph}"><span>${lab}</span>${T0}</li>`;else if(T0)out+=`<li class="chn">${E(c.n)} ${T0}</li>`}
-else out+=`<li class="chn">${E(c.n)} ${T0}</li>`}
+if(!(MD&&d!==lastD&&ph==='here'&&plain(c)&&lastC&&lastC.ph==='here'))out+=`<li class="phm ph-${ph}"><span>${lab}</span>${T0}</li>`;else out+=`<li class="phm ph-${ph}"><span>${/^\d+日目$/.test(c.n)?(PHN[ph]||'現地'):E(c.n)}</span>${T0}</li>`}
+else out+=/^\d+日目$/.test(c.n)?`<li class="phm ph-${ph}"><span>${PHN[ph]||'現地'}</span>${T0}</li>`:`<li class="chn">${E(c.n)} ${T0}</li>`}
 lastD=d;lastC=c;
 if(x.empty){out+=`<li class="tlempty"><button type="button" data-addch="${E(c.n)}">＋ ここに予定を足す</button></li>`;return}
 const r=x.r;let cls=r.k+' ph-'+(r.ph==='pre'?'pre':ph),here='';
@@ -193,7 +193,7 @@ if(r.k==='ev'){out+=`<li class="${cls}"${ed}><span class="t">${r.f?h(r.f):''}${r
 const dep=!isWalk(r)&&r.f&&!(pv&&pv.k==='st'&&pv.t===r.f);
 const st=r.stops&&r.stops.length?`<details><summary>停車駅 ${r.stops.length}駅</summary><ul>${r.stops.map(([s,t])=>`<li>${h(t)} ${E(s)}</li>`).join('')}</ul></details>`:'';
 const nx=F[idx+1]&&F[idx+1].r,arr=r.to&&!(nx&&nx.k==='st'&&nx.t===r.to);
-out+=`<li class="${cls} ${isWalk(r)?'walk':'train'}"${ed}><span class="t">${dep?h(r.f):''}${arr?`<span class="tarr">${h(r.to)}${dep?'':'<small>着</small>'}</span>`:''}</span><span class="rail"></span><div class="c"><div class="mvc"><span class="mode">${E(r.tag||'移動')}</span>${r.from&&r.dest?`<span class="route">${E(r.from)} → ${E(r.dest)}</span>${r.n?`<span>${E(r.n)}</span>`:''}`:`<b>${E(r.n)}</b>`}${r.pl?`<span class="mplat">${E(r.pl)}</span>`:''}${here}${r.apl||r.seat?`<div>${r.apl?`<span class="aplat">着 ${E(r.apl)}</span>`:''}${r.seat?`<span class="seat">${E(r.seat)}</span>`:''}</div>`:''}${r.p?`<p>${E(r.p)}</p>`:''}</div>${st}${chips(r.id)}</div></li>`+insB(r)});
+out+=`<li class="${cls} ${isWalk(r)?'walk':'train'}${!dep&&!arr?' notime':''}"${ed}><span class="t">${dep?h(r.f):''}${arr?`<span class="tarr">${h(r.to)}${dep?'':'<small>着</small>'}</span>`:''}</span><span class="rail"></span><div class="c"><div class="mvc"><span class="mode">${E(r.tag||'移動')}</span>${r.from&&r.dest?`<span class="route">${E(r.from)} → ${E(r.dest)}</span>${r.n&&r.n!==r.tag?`<span>${E(r.n)}</span>`:''}`:(r.n&&r.n!==r.tag?`<b>${E(r.n)}</b>`:'')}${r.pl?`<span class="mplat">${E(r.pl)}</span>`:''}${here}${r.apl||r.seat?`<div>${r.apl?`<span class="aplat">着 ${E(r.apl)}</span>`:''}${r.seat?`<span class="seat">${E(r.seat)}</span>`:''}</div>`:''}${r.p?`<p>${E(r.p)}</p>`:''}</div>${st}${chips(r.id)}</div></li>`+insB(r)});
 $('tl').innerHTML=out;railFit()}
 // 移動の線を、出発の時刻から到着の時刻までの長さにする（行全体には伸ばさない）
 function railFit(){document.querySelectorAll('#tl li.train,#tl li.walk').forEach(li=>{const rl=li.querySelector('.rail'),t=li.querySelector('.t'),a=li.querySelector('.tarr');if(!rl||!t)return;const R=rl.getBoundingClientRect();if(!R.height)return;
