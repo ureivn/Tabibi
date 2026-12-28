@@ -1,4 +1,4 @@
-const APPV='2026-12-28b';
+const APPV='2026-12-28c';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -862,22 +862,25 @@ const d=el.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-652
 el.value=d.length<=2?d:d.slice(0,d.length-2)+':'+d.slice(-2)});
 const WZTAG=['新幹線','電車','バス','飛行機','車','その他'];let WZS=0;
 document.querySelectorAll('[data-chips=go],[data-chips=ret],[data-chips=in]').forEach(g=>{if(g.dataset.chips!=='in')g.innerHTML=WZTAG.map(t=>`<button type="button" aria-pressed="false" data-tag="${t}">${t}</button>`).join('');
-g.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';g.querySelectorAll('[data-tag]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(on));if(g.dataset.chips==='in'){$('wzIn').hidden=!(on&&b.dataset.tag==='other');if(!$('wzIn').hidden)$('wzIn').focus()}})});
+g.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';
+if(g.dataset.chips!=='in'){b.setAttribute('aria-pressed',String(on));const L=[...g.querySelectorAll('[data-tag]')].filter(x=>x.getAttribute('aria-pressed')==='true'&&x!==b).sort((p,q)=>p.dataset.ord-q.dataset.ord);if(on)L.push(b);else b.removeAttribute('data-ord');L.forEach((x,i)=>x.dataset.ord=i+1);return}
+g.querySelectorAll('[data-tag]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(on));if(g.dataset.chips==='in'){$('wzIn').hidden=!(on&&b.dataset.tag==='other');if(!$('wzIn').hidden)$('wzIn').focus()}})});
 const wzCheckin=()=>{const t=wzTag('in');return t==='other'?nT($('wzIn').value)||'':/^\d/.test(t)?t:''};
-const wzTag=k=>{const b=document.querySelector(`[data-chips="${k}"] [aria-pressed=true]`);return b?b.dataset.tag:''};
+const wzTags=k=>[...document.querySelectorAll(`[data-chips="${k}"] [aria-pressed=true]`)].sort((p,q)=>(p.dataset.ord||0)-(q.dataset.ord||0)).map(b=>b.dataset.tag);
+const wzTag=k=>wzTags(k)[0]||'';
 const wzDays=()=>{const s=$('wzS').value,e=$('wzE').value;return s&&e&&e>s?dayDiff(e,s)+1:1};
 const wzList=()=>wzDays()>1?[0,1,2,3,4,5]:[0,1,2,4,5];
-const WZF={0:['wzName','wzWho'],2:['wzGoN','wzGoF','wzGoT','wzGoD'],3:['wzHotel','wzIn'],4:['wzRetN','wzRetF','wzRetT','wzRetD']};
-const wzMv=k=>{const p=k==='go'?'wzGo':'wzRet';return {tag:wzTag(k),n:$(p+'N').value.trim(),f:nT($(p+'F').value)||'',to:nT($(p+'T').value)||'',dest:$(p+'D').value.trim()}};
+const WZF={0:['wzName','wzMain','wzWho'],2:['wzGoN','wzGoF','wzGoT','wzGoD'],3:['wzHotel','wzIn'],4:['wzRetN','wzRetF','wzRetT','wzRetD']};
+const wzMv=k=>{const p=k==='go'?'wzGo':'wzRet';return {tags:wzTags(k),tag:wzTag(k),n:$(p+'N').value.trim(),f:nT($(p+'F').value)||'',to:nT($(p+'T').value)||'',dest:$(p+'D').value.trim()}};
 const wzHas=m=>!!(m.tag||m.n||m.f||m.to||m.dest);
-const mvText=m=>wzHas(m)?[m.n||m.tag,m.f?hh(m.f)+'発':'',m.to?hh(m.to)+'着':'',m.dest?'→ '+m.dest:''].filter(Boolean).join(' '):'';
+const mvText=m=>wzHas(m)?[m.n||(m.tags&&m.tags.length?m.tags.join(' → '):m.tag),m.f?hh(m.f)+'発':'',m.to?hh(m.to)+'着':'',m.dest?'→ '+m.dest:''].filter(Boolean).join(' '):'';
 function wzLen(){const s=$('wzS').value,e=$('wzE').value,nd=wzDays();$('wzLen').textContent=nd>1?`${nd-1}泊${nd}日`:'日帰り';
 if(s&&e&&e<s)$('wzLen').textContent='帰る日が出発の日より前です'}
 function wzSum(){const nd=wzDays(),go=wzMv('go'),ret=wzMv('ret'),ht=$('wzHotel').value.trim(),ci=wzCheckin();
 const row=(k,v)=>`<li class="${v?'':'skip'}"><b>${k}</b><span>${v?esc(v):'あとで'}</span></li>`;
 const s=$('wzS').value,e=$('wzE').value,d=x=>{const t=new Date(x+'T12:00:00+09:00');return `${t.getMonth()+1}/${t.getDate()}（${WD[t.getDay()]}）`};
 $('wzSum').innerHTML=row('行き先',$('wzName').value.trim()+($('wzWho').value.trim()?`（${$('wzWho').value.trim()}と）`:''))+row('日程',s?(nd>1?`${d(s)}〜${d(e)}・${nd-1}泊${nd}日`:`${d(s)}・日帰り`):'')
-+row('行き',mvText(go))+(nd>1?row('泊まるところ',ht?ht+(ci?` ${hh(ci)}チェックイン`:''):''):'')+row('帰り',mvText(ret))}
++row('いちばんの目的',$('wzMain').value.trim())+row('行き',mvText(go))+(nd>1?row('泊まるところ',ht?ht+(ci?` ${hh(ci)}チェックイン`:''):''):'')+row('帰り',mvText(ret))}
 function wzShow(){const L=wzList();if(!L.includes(WZS))WZS=4;const i=L.indexOf(WZS),q=L.length-1,last=WZS===5;
 document.querySelectorAll('#wzf section').forEach(s=>{s.hidden=+s.dataset.step!==WZS});
 $('wzn').textContent=last?'さいごに確認':`${i+1} / ${q}`;$('wzbar').style.width=(last?100:i/q*100)+'%';
@@ -888,7 +891,7 @@ function wzCheck(){if(WZS===1){const s=$('wzS').value,e=$('wzE').value;if(!s)ret
 for(const id of (WZF[WZS]||[]))if(/F$|T$/.test(id)&&nT($(id).value)===null)return '時刻は「7:30」や「730」のように入れてください';
 if(WZS===2||WZS===4){const m=wzMv(WZS===2?'go':'ret');if(m.f&&m.to&&m.to<m.f)return '着く時刻が出る時刻より前です（夜中をまたぐときは「25:10」のように）'}
 return ''}
-function wzReset(){for(const k in WZF)WZF[k].forEach(id=>{$(id).value=''});document.querySelectorAll('.wzchips [data-tag]').forEach(b=>b.setAttribute('aria-pressed','false'));$('wzIn').hidden=true;
+function wzReset(){for(const k in WZF)WZF[k].forEach(id=>{$(id).value=''});document.querySelectorAll('.wzchips [data-tag]').forEach(b=>{b.setAttribute('aria-pressed','false');b.removeAttribute('data-ord')});$('wzIn').hidden=true;
 WZX.go=WZX.ret=null;document.querySelectorAll('#wiz [data-rt]').forEach(b=>{b.open=false;b.querySelector('[data-rtmsg]').textContent='';b.querySelector('[data-rttx]').value=''});$('wzS').value=todayJ();$('wzE').value=todayJ();delete $('wzE').dataset.set;const a=allTrips().sort((p,q)=>q.date.localeCompare(p.date));
 $('wzCopy').innerHTML='<option value="">持ち物をコピーしない</option>'+a.map((x,i)=>`<option value="${esc(x.tid)}"${i===0?' selected':''}>「${esc(x.name)}」からコピー（${(x.items||[]).length}個）</option>`).join('');WZS=0}
 $('tlNew').onclick=()=>{wzReset();openSheet($('wiz'),null);wzShow()};
@@ -905,13 +908,17 @@ const nd=dayDiff(en,s)+1,L=nd-1,chs=[{n:'行き',ph:'go',d:0}];
 if(nd===1)chs.push({n:'現地',ph:'here',d:0});else for(let i=0;i<nd;i++){chs.push({n:`${i+1}日目`,ph:'here',d:i});if(i===0)chs.push({n:'ホテル',ph:'here',d:0})}
 chs.push({n:'帰り',ph:'home',d:L});
 let c=0;const id=()=>'w'+Date.now().toString(36)+(c++),plan=[];
+const mvs=(ch,m,dest,x)=>{const T=m.tags||[];if(T.length<2)return [mv(ch,m,dest,x)];const ni=m.n?Math.max(0,T.indexOf(guessTag(m.n))):-1;return T.map((t,i)=>mv(ch,{tag:t,n:i===ni?m.n:'',f:i===0?m.f:'',to:i===T.length-1?m.to:''},i===T.length-1?dest:'',i===0?x:null))};
 const mv=(ch,m,dest,x)=>Object.assign({k:'mv',id:id(),ch,tag:m.tag&&m.tag!=='その他'?m.tag:guessTag(m.n||''),n:m.n||(m.tag&&m.tag!=='その他'?m.tag:'移動'),f:m.f,to:m.to,dest},x&&x.pl?{pl:x.pl}:{},x&&x.from?{from:x.from}:{},x&&x.apl?{apl:x.apl}:{},x&&x.seat?{seat:x.seat}:{},x&&x.p?{p:x.p}:{},x&&x.stops&&x.stops.length?{stops:x.stops}:{});
 const go=wzMv('go'),ret=wzMv('ret'),ht=$('wzHotel').value.trim();
 const legsOf=(k,P)=>WZX[k]&&WZX[k].legs.length>1&&WZX[k].sig===[$(P+'F').value,$(P+'T').value].join('|')?WZX[k].legs:null;
 const addLegs=(ch,ls)=>ls.forEach(l=>plan.push(Object.assign({k:'mv',id:id(),ch},l,l.stops&&l.stops.length?{}:{stops:undefined})));
-{const ls=legsOf('go','wzGo');if(ls)addLegs('行き',ls);else if(wzHas(go))plan.push(mv('行き',go,go.dest||name,WZX.go&&WZX.go.legs[0]))}
+{const ls=legsOf('go','wzGo');if(ls)addLegs('行き',ls);else if(wzHas(go))plan.push(...mvs('行き',go,go.dest||name,WZX.go&&WZX.go.legs[0]))}
 if(nd>1&&ht){const ci=wzCheckin(),arr=plan.filter(r=>r.ch==='行き').map(r=>r.to||r.f).filter(Boolean).sort().pop()||'';plan.push({k:'st',id:id(),ch:'ホテル',t:ci&&arr&&arr>ci?arr:ci,b:ht,p:ci?`チェックイン（${hh(ci)}から）`:'チェックイン'})}
-{const ls=legsOf('ret','wzRet');if(ls)addLegs('帰り',ls);else if(wzHas(ret))plan.push(mv('帰り',ret,ret.dest,WZX.ret&&WZX.ret.legs[0]))}
+{const ls=legsOf('ret','wzRet');if(ls)addLegs('帰り',ls);else if(wzHas(ret))plan.push(...mvs('帰り',ret,ret.dest,WZX.ret&&WZX.ret.legs[0]))}
+// いちばんの目的は、現地の真ん中に「本命」として入れる。泊まりで行きの到着が夕方以降なら、次の日に置く
+{const mn=$('wzMain').value.trim();if(mn){const arr=plan.filter(r=>r.ch==='行き').map(r=>r.to||r.f).filter(Boolean).sort().pop()||'';const day=nd>1&&arr>='17:00'?2:1;
+const at=plan.findIndex(r=>r.ch==='帰り');plan.splice(at<0?plan.length:at,0,{k:'ev',id:id(),ch:nd===1?'現地':`${day}日目`,b:mn.slice(0,60)})}}
 const src=$('wzCopy').value?readTrip($('wzCopy').value):null;
 // 持ち物の「どの場面で使うか」は前の旅の予定を指しているので外す
 const items=src?(src.items||[]).map((i,k)=>({id:'c'+k+'_'+Date.now().toString(36),name:i.name,cat:i.cat,must:!!i.must})):[];

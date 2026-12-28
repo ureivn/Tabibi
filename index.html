@@ -225,6 +225,7 @@ body.ro #tl li[data-edit]{cursor:default}
 .ptr.spin .ptr-i{font-size:0;width:20px;height:20px;border:2.5px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:ptrS .7s linear infinite;transform:none}
 @keyframes ptrS{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ptr.spin .ptr-i{animation-duration:1.6s}}
+.wzmulti{margin:0 0 6px}.wzchips [data-ord]::before{content:attr(data-ord);display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#fff;color:var(--ink);font-size:11px;font-weight:700}
 .cmh{margin:4px 0 4px;font-size:15px}
 .cmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .cmgrid button{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:10px;overflow:hidden;background:#1d2b33;cursor:pointer}
@@ -606,12 +607,13 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 <form id="wzf" novalidate>
 <section data-step="0"><h3 id="wzT">どこへ行く？</h3>
 <label class="fl">行き先<input id="wzName" autocomplete="off" placeholder="例：ディズニー"></label>
+<label class="fl">いちばんの目的（任意）<input id="wzMain" autocomplete="off" placeholder="例：ディズニーシー、ライブ"></label>
 <label class="fl">一緒に行く人（任意）<input id="wzWho" autocomplete="off" placeholder="例：友だち"></label></section>
 <section data-step="1" hidden><h3>いつから、いつまで？</h3>
 <div class="row2"><label class="fl">出発の日<input type="date" id="wzS"></label><label class="fl">帰る日<input type="date" id="wzE"></label></div>
 <p class="wzlen" id="wzLen">日帰り</p></section>
 <section data-step="2" hidden><h3>行きはどうやって行く？</h3>
-<details class="rt" data-rt="go"><summary>乗換案内から入れる（WESTER・駅探など）</summary><p class="note">乗換アプリの画面のスクショを選ぶと、スマホの中で文字を読み取って入れます（画像はどこにも送りません）。コピーした文字を貼ってもOKです。降りる駅が違うときは、あとで到着を直してください。</p><label class="rtimg">スクショから読む<input type="file" accept="image/*" data-rtimg></label><button type="button" class="rtpaste" data-rtpaste>コピーした文字を貼る</button><textarea rows="4" data-rttx aria-label="乗換案内の文字" placeholder="ここに長押しで貼り付けてもOK"></textarea><button type="button" class="pbig" data-rtgo>読み取る</button><p class="note" data-rtmsg role="status"></p></details><div class="wzchips" data-chips="go" role="group" aria-label="乗り物"></div>
+<details class="rt" data-rt="go"><summary>乗換案内から入れる（WESTER・駅探など）</summary><p class="note">乗換アプリの画面のスクショを選ぶと、スマホの中で文字を読み取って入れます（画像はどこにも送りません）。コピーした文字を貼ってもOKです。降りる駅が違うときは、あとで到着を直してください。</p><label class="rtimg">スクショから読む<input type="file" accept="image/*" data-rtimg></label><button type="button" class="rtpaste" data-rtpaste>コピーした文字を貼る</button><textarea rows="4" data-rttx aria-label="乗換案内の文字" placeholder="ここに長押しで貼り付けてもOK"></textarea><button type="button" class="pbig" data-rtgo>読み取る</button><p class="note" data-rtmsg role="status"></p></details><p class="note wzmulti">乗る順にいくつでも選べます（例：電車 → 新幹線）</p><div class="wzchips" data-chips="go" role="group" aria-label="乗り物（乗る順）"></div>
 <label class="fl">便名・路線（任意）<input id="wzGoN" autocomplete="off" placeholder="例：のぞみ号"></label>
 <div class="row2"><label class="fl">出る時刻<input id="wzGoF" data-time inputmode="numeric" autocomplete="off" placeholder="例：7:30"></label><label class="fl">着く時刻<input id="wzGoT" data-time inputmode="numeric" autocomplete="off" placeholder="例：10:40"></label></div>
 <label class="fl">どこに着く？<input id="wzGoD" autocomplete="off" placeholder="例：舞浜駅"></label></section>
@@ -621,7 +623,7 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 <input type="time" id="wzIn" step="300" aria-label="チェックインの時刻" hidden></div>
 <p class="note">予約番号やお名前は入れないでください。</p></section>
 <section data-step="4" hidden><h3>帰りはどうやって帰る？</h3>
-<details class="rt" data-rt="ret"><summary>乗換案内から入れる（WESTER・駅探など）</summary><p class="note">乗換アプリの画面のスクショを選ぶと、スマホの中で文字を読み取って入れます（画像はどこにも送りません）。コピーした文字を貼ってもOKです。降りる駅が違うときは、あとで到着を直してください。</p><label class="rtimg">スクショから読む<input type="file" accept="image/*" data-rtimg></label><button type="button" class="rtpaste" data-rtpaste>コピーした文字を貼る</button><textarea rows="4" data-rttx aria-label="乗換案内の文字" placeholder="ここに長押しで貼り付けてもOK"></textarea><button type="button" class="pbig" data-rtgo>読み取る</button><p class="note" data-rtmsg role="status"></p></details><div class="wzchips" data-chips="ret" role="group" aria-label="乗り物"></div>
+<details class="rt" data-rt="ret"><summary>乗換案内から入れる（WESTER・駅探など）</summary><p class="note">乗換アプリの画面のスクショを選ぶと、スマホの中で文字を読み取って入れます（画像はどこにも送りません）。コピーした文字を貼ってもOKです。降りる駅が違うときは、あとで到着を直してください。</p><label class="rtimg">スクショから読む<input type="file" accept="image/*" data-rtimg></label><button type="button" class="rtpaste" data-rtpaste>コピーした文字を貼る</button><textarea rows="4" data-rttx aria-label="乗換案内の文字" placeholder="ここに長押しで貼り付けてもOK"></textarea><button type="button" class="pbig" data-rtgo>読み取る</button><p class="note" data-rtmsg role="status"></p></details><p class="note wzmulti">乗る順にいくつでも選べます</p><div class="wzchips" data-chips="ret" role="group" aria-label="乗り物"></div>
 <label class="fl">便名・路線（任意）<input id="wzRetN" autocomplete="off" placeholder="例：のぞみ号"></label>
 <div class="row2"><label class="fl">出る時刻<input id="wzRetF" data-time inputmode="numeric" autocomplete="off" placeholder="例：18:30"></label><label class="fl">着く時刻<input id="wzRetT" data-time inputmode="numeric" autocomplete="off" placeholder="例：21:00"></label></div>
 <label class="fl">どこに着く？<input id="wzRetD" autocomplete="off" placeholder="例：新大阪"></label></section>
