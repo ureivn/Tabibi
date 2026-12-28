@@ -225,6 +225,7 @@ body.ro #tl li[data-edit]{cursor:default}
 .ptr.spin .ptr-i{font-size:0;width:20px;height:20px;border:2.5px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:ptrS .7s linear infinite;transform:none}
 @keyframes ptrS{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ptr.spin .ptr-i{animation-duration:1.6s}}
+.wzev{display:flex;gap:10px;align-items:center;margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14px;line-height:1.5}.wzev[hidden]{display:none}.wzev input{width:22px;height:22px;flex:none;accent-color:var(--ink)}
 .wzmulti{margin:0 0 6px}.wzchips [data-ord]::before{content:attr(data-ord);display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#fff;color:var(--ink);font-size:11px;font-weight:700}
 .cmh{margin:4px 0 4px;font-size:15px}
 .cmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
@@ -607,7 +608,8 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 <form id="wzf" novalidate>
 <section data-step="0"><h3 id="wzT">どこへ行く？</h3>
 <label class="fl">行き先<input id="wzName" autocomplete="off" placeholder="例：ディズニー"></label>
-<label class="fl">いちばんの目的（任意）<input id="wzMain" autocomplete="off" placeholder="例：ディズニーシー、ライブ"></label>
+<label class="fl">いちばんの目的（任意）<input id="wzMain" autocomplete="off" placeholder="例：ディズニーシー"></label>
+<p class="note" style="margin-top:-4px">日ごとに違うときは「ランド、シー」のように区切って書くと、1日ずつ入ります。</p>
 <label class="fl">一緒に行く人（任意）<input id="wzWho" autocomplete="off" placeholder="例：友だち"></label></section>
 <section data-step="1" hidden><h3>いつから、いつまで？</h3>
 <div class="row2"><label class="fl">出発の日<input type="date" id="wzS"></label><label class="fl">帰る日<input type="date" id="wzE"></label></div>
@@ -629,6 +631,7 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 <label class="fl">どこに着く？<input id="wzRetD" autocomplete="off" placeholder="例：新大阪"></label></section>
 <section data-step="5" hidden><h3>この内容で作る？</h3>
 <ul class="wzsum" id="wzSum"></ul>
+<label class="wzev" id="wzEvBox" hidden><input type="checkbox" id="wzEvery"> 目的を<b>毎日</b>の本命にする（2日間通しのライブなど）</label>
 <label class="fl">持ち物<select id="wzCopy"></select></label>
 <p class="note">スキップしたところは、あとでタイムラインから足せます。</p></section>
 <p class="wzerr" id="wzErr" role="alert"></p>
