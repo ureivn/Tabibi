@@ -1,4 +1,4 @@
-const APPV='2026-12-29a';
+const APPV='2026-12-29b';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -177,8 +177,8 @@ if(skip===c){lastD=d;prev=x.r||prev;return}
 if(c!==lastC&&!x.empty&&!opened(c)){const i=chInfo.get(c);out+=`<li class="chx ph-${ph}"><button data-ch="${E(c.n)}"><span><b>${E(c.n)}</b>　${i.done?'済み ':''}${i.a?h(i.a)+'〜'+h(i.z||i.a):i.rs.length+'件'}</span><span>ひらく ▸</span></button></li>`;
 skip=c;lastC=c;lastD=d;prev=i.rs[i.rs.length-1];return}
 if(c!==lastC){const T0=x.empty?'':tog(c,true);const phChanged=!lastC||(lastC.ph||'here')!==ph||(MD&&d!==lastD&&!plain(c));
-if(phChanged){let lab=PHN[ph]||c.n;if(ph==='here'&&plain(c)&&prev&&prev.k==='mv'&&prev.dest&&(lastC&&lastC.ph==='go'))lab=`${prev.to?h(prev.to)+' ':''}${E(prev.dest)}に着いたら、ここから現地`;
-else if(ph==='home'&&lastC)lab='ここから帰り';if(!plain(c))lab+=`・${E(c.n)}`;
+if(phChanged){let lab=PHN[ph]||c.n,sent=false;if(ph==='here'&&prev&&prev.k==='mv'&&prev.dest&&(lastC&&lastC.ph==='go')&&(sent=true))lab=`${prev.to?h(prev.to)+' ':''}${E(prev.dest)}に着いたら、ここから現地`;
+else if(ph==='home'&&lastC)lab='ここから帰り';if(!plain(c)&&!sent)lab+=`・${E(c.n)}`;
 if(!(MD&&d!==lastD&&ph==='here'&&plain(c)&&lastC&&lastC.ph==='here'))out+=`<li class="phm ph-${ph}"><span>${lab}</span>${T0}</li>`;else out+=`<li class="phm ph-${ph}"><span>${/^\d+日目$/.test(c.n)?(PHN[ph]||'現地'):E(c.n)}</span>${T0}</li>`}
 else out+=/^\d+日目$/.test(c.n)?`<li class="phm ph-${ph}"><span>${PHN[ph]||'現地'}</span>${T0}</li>`:`<li class="chn">${E(c.n)} ${T0}</li>`}
 lastD=d;lastC=c;
