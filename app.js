@@ -1,4 +1,4 @@
-const APPV='2026-12-31d';
+const APPV='2026-12-31e';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -253,7 +253,7 @@ $('mline').innerHTML=b!=null?`残り予算：<b>${yen(b-tot)}</b>`:`使った金
 const n=now();let cur=SCN[0]?SCN[0][0]:'';for(const [id,,t] of SCN)if(t&&T(t)<=n)cur=id;
 if(!$('mscn').dataset.touched){$('mscn').innerHTML=SCN.map(([id,l])=>`<option value="${esc(id)}"${id===cur?' selected':''}>場面：${esc(l)}</option>`).join('')+'<option value="custom">その他（手入力）</option>';$('mscl').hidden=true}
 const list=[...S.money].sort((a,b)=>(SCN.findIndex(x=>x[0]===a.at))-(SCN.findIndex(x=>x[0]===b.at)));
-$('mlist').innerHTML=list.length?'':'<li class="empty" style="display:block"><b>¥</b>まだ記録はありません</li>';if(list.length)$('mlist').innerHTML=list.map(m=>`<li>${dot0(m.cat)}<span class="nm2">${esc(m.name)}<span>${esc(m.cat)}・${esc(m.at==='custom'?(m.atl||'その他'):scnName(m.at))}</span></span><b>${yen(m.yen)}</b><button data-mdel="${esc(m.id)}" aria-label="${esc(m.name)}を削除">削除</button></li>`).join('');
+$('mlist').innerHTML=list.length?'':'<li class="empty" style="display:block"><b>¥</b>まだ記録はありません</li>';if(list.length)$('mlist').innerHTML=list.map(m=>`<li${MEDIT===m.id?' class="editing"':''}>${dot0(m.cat)}<span class="nm2">${esc(m.name)}<span>${esc(m.cat)}・${esc(m.at==='custom'?(m.atl||'その他'):scnName(m.at))}</span></span><b>${yen(m.yen)}</b><button data-medt="${esc(m.id)}" aria-label="${esc(m.name)}を編集">編集</button><button data-mdel="${esc(m.id)}" aria-label="${esc(m.name)}を削除">削除</button></li>`).join('');
 }
 const dot0=c=>{const col=(MC.find(x=>x[0]===c)||MC[5])[1];return `<span class="dot" style="background:${col}"></span>`};
 
@@ -551,7 +551,15 @@ $('doneBtn').onclick=()=>{S.edit=false;drawEd();snap();$('editBtn').focus()};
 $('addf').addEventListener('submit',e=>{e.preventDefault();const v=$('addi').value.trim();if(!v)return;S.items.push(Object.assign({id:'u'+Date.now(),name:v,cat:CATS[S.sel].id,must:false},S.ro?{mine:true}:{}));$('addi').value='';save();all();snap()});
 $('budf').addEventListener('submit',e=>{e.preventDefault();const v=$('budi').value;S.budget=v===''?null:Math.max(0,+v);save();drawMoney();snap();toast(S.budget==null?'予算を消しました':'予算を保存しました')});
 $('mscn').addEventListener('change',()=>{$('mscn').dataset.touched=1;$('mscl').hidden=$('mscn').value!=='custom';if(!$('mscl').hidden)$('mscl').focus()});
-$('maddf').addEventListener('submit',e=>{e.preventDefault();const v=+$('mamt').value;if(!v)return;S.money.push({id:'u'+Date.now(),name:$('mname').value.trim()||$('mcat').value,cat:$('mcat').value,yen:v,at:$('mscn').value,atl:$('mscn').value==='custom'?$('mscl').value.trim():''});$('mamt').value='';$('mname').value='';$('mscl').value='';delete $('mscn').dataset.touched;save();drawMoney();snap();toast(`${yen(v)}を追加しました`)});
+// 使った金額の編集：上の入力欄に読み込んで、保存で書き換える
+let MEDIT=null;const mEditEnd=()=>{MEDIT=null;$('mamt').value='';$('mname').value='';$('mscl').value='';$('mscl').hidden=true;delete $('mscn').dataset.touched;$('maddb').textContent='使った金額を追加';$('mcancel').hidden=true;drawMoney()};
+$('mcancel').onclick=mEditEnd;
+$('mlist').addEventListener('click',e=>{const b=e.target.closest('[data-medt]');if(!b)return;const m=S.money.find(x=>x.id===b.dataset.medt);if(!m)return;MEDIT=m.id;
+$('mamt').value=m.yen;$('mcat').value=m.cat;$('mname').value=m.name;if([...$('mscn').options].some(o=>o.value===m.at))$('mscn').value=m.at;$('mscn').dataset.touched=1;$('mscl').value=m.atl||'';$('mscl').hidden=m.at!=='custom';
+$('maddb').textContent='変更を保存';$('mcancel').hidden=false;drawMoney();$('maddf').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('mamt').focus({preventScroll:true}),300)});
+$('maddf').addEventListener('submit',e=>{e.preventDefault();const v=+$('mamt').value;if(!v)return;
+if(MEDIT){const m=S.money.find(x=>x.id===MEDIT);if(m){Object.assign(m,{name:$('mname').value.trim()||$('mcat').value,cat:$('mcat').value,yen:v,at:$('mscn').value,atl:$('mscn').value==='custom'?$('mscl').value.trim():''});save();snap();toast('変更を保存しました')}mEditEnd();return}
+S.money.push({id:'u'+Date.now(),name:$('mname').value.trim()||$('mcat').value,cat:$('mcat').value,yen:v,at:$('mscn').value,atl:$('mscn').value==='custom'?$('mscl').value.trim():''});$('mamt').value='';$('mname').value='';$('mscl').value='';delete $('mscn').dataset.touched;save();drawMoney();snap();toast(`${yen(v)}を追加しました`)});
 $('demo').onchange=e=>{S.demo=e.target.checked;all();snap()};
 $('dm').oninput=e=>{S.dm=+e.target.value;if(!S.demo){S.demo=true;$('demo').checked=true}all();snap()};
 

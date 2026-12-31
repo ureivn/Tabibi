@@ -228,6 +228,7 @@ body.ro #tl li[data-edit]{cursor:default}
 .wzev{display:flex;gap:10px;align-items:center;margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14px;line-height:1.5}.wzev[hidden]{display:none}.wzev input{width:22px;height:22px;flex:none;accent-color:var(--ink)}
 .wzsame{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:10px 16px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}.wzsame[hidden]{display:none}.wzsame::before{content:"↺";font-weight:700}
 .wzmulti{margin:0 0 6px}.wzchips [data-ord]::before{content:attr(data-ord);display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#fff;color:var(--ink);font-size:11px;font-weight:700}
+.mcancel{background:none!important;color:var(--sub)!important;border:1.5px solid var(--line)!important}.mlist li.editing{outline:2px solid var(--ink);outline-offset:2px;border-radius:12px}
 .cmh{margin:4px 0 4px;font-size:15px}
 .cmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .cmgrid button{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:10px;overflow:hidden;background:#1d2b33;cursor:pointer}
@@ -484,7 +485,8 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 <input class="w" id="mname" placeholder="なにに使った？（例：物販のアクスタ）" aria-label="内容">
 <select class="w" id="mscn" aria-label="場面"></select>
 <input class="w" id="mscl" placeholder="場面の名前（例：コンビニ）" aria-label="場面の名前" hidden>
-<button class="w">使った金額を追加</button>
+<button class="w" id="maddb">使った金額を追加</button>
+<button type="button" class="w mcancel" id="mcancel" hidden>やめる</button>
 </form>
 <ul class="mlist" id="mlist"></ul>
 </section>
