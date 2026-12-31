@@ -1,4 +1,4 @@
-const APPV='2026-12-29b';
+const APPV='2026-12-31a';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -101,10 +101,10 @@ const TK='tabibi-trip:',LEG='t-legacy';
 let S={tid:LEG,name:'東京（見本）',place:'東京',date:D,end:D,who:'',plan:PLAN0,chs:CHS0,items:ITEMS0,money:MONEY0,budget:null,demo:false,dm:400,sel:0,rot:0,edit:false};
 let NOTRIP=false;
 // 旅行は1つずつ別々に保存する（この端末の localStorage に控え、IndexedDB にも同じものを置く）
-const tripData=()=>({wxlog:S.wxlog||null,cover:S.cover||'',tid:S.tid,sid:S.sid||'',ro:!!S.ro,ts0:S.ts0||0,name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget,ts:Date.now()});
+const tripData=()=>({home:S.home||'',wxlog:S.wxlog||null,cover:S.cover||'',tid:S.tid,sid:S.sid||'',ro:!!S.ro,ts0:S.ts0||0,name:S.name,place:S.place||'',date:S.date,end:S.end||S.date,who:S.who||'',chs:S.chs,plan:S.plan,items:S.items,money:S.money,budget:S.budget,ts:Date.now()});
 const readTrip=tid=>{try{const v=JSON.parse(localStorage.getItem(TK+tid)||'null');return v&&Array.isArray(v.plan)?Object.assign(v,{tid}):null}catch(e){return null}};
 const allTrips=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(TK)){const v=readTrip(k.slice(TK.length));if(v)a.push(v)}}}catch(e){}return a};
-function applyTrip(v){if(Array.isArray(v.plan)){const seen=new Set();v.plan=v.plan.filter(r=>{if(!r||!r.id)return true;if(seen.has(r.id))return false;seen.add(r.id);return true})}S.cover=v.cover||'';S.wxlog=v.wxlog&&typeof v.wxlog==='object'&&typeof v.wxlog.code==='number'?v.wxlog:null;S.tid=v.tid;S.sid=v.sid||'';S.ro=!!v.ro;S.tmp=false;S.view=null;S.ts0=v.ts0||0;S.name=v.name||'旅行';S.place=typeof v.place==='string'?v.place:'';if(v.date)S.date=v.date;S.end=v.end&&v.end>=S.date?v.end:S.date;S.who=typeof v.who==='string'?v.who:'';S.plan=Array.isArray(v.plan)?v.plan:[];S.chs=Array.isArray(v.chs)&&v.chs.length?v.chs:CHS_DEF.map(c=>Object.assign({},c));S.items=Array.isArray(v.items)?v.items:[];S.money=Array.isArray(v.money)?v.money:[];S.budget=v.budget!=null?v.budget:null}
+function applyTrip(v){S.home=typeof v.home==='string'?v.home:'';if(Array.isArray(v.plan)){const seen=new Set();v.plan=v.plan.filter(r=>{if(!r||!r.id)return true;if(seen.has(r.id))return false;seen.add(r.id);return true})}S.cover=v.cover||'';S.wxlog=v.wxlog&&typeof v.wxlog==='object'&&typeof v.wxlog.code==='number'?v.wxlog:null;S.tid=v.tid;S.sid=v.sid||'';S.ro=!!v.ro;S.tmp=false;S.view=null;S.ts0=v.ts0||0;S.name=v.name||'旅行';S.place=typeof v.place==='string'?v.place:'';if(v.date)S.date=v.date;S.end=v.end&&v.end>=S.date?v.end:S.date;S.who=typeof v.who==='string'?v.who:'';S.plan=Array.isArray(v.plan)?v.plan:[];S.chs=Array.isArray(v.chs)&&v.chs.length?v.chs:CHS_DEF.map(c=>Object.assign({},c));S.items=Array.isArray(v.items)?v.items:[];S.money=Array.isArray(v.money)?v.money:[];S.budget=v.budget!=null?v.budget:null}
 try{let cur=localStorage.getItem('tabibi-cur');
 if(cur===null){cur='';const old=JSON.parse(localStorage.getItem('tabibi-v1')||'null');// 前の版（旅行1つだけ）のデータを最初の旅として引き継ぐ。はじめての人は空の一覧から
 if(old&&Array.isArray(old.plan)&&old.plan.length){cur=LEG;localStorage.setItem(TK+LEG,JSON.stringify(Object.assign({},old,{tid:LEG,ts:Date.now()})))}
@@ -135,10 +135,10 @@ $('next').dataset.ph=ph;$('next').classList.toggle('urgent',!!urgent);
 const cd=pi!==ci?'':p.end?left(rem):'',lab=p.plat?(/号車/.test(p.plat)?'座席':'のりば'):'',dots=`<span class="dots">${use.map(i=>dot(i.cat)).join('')}</span>`;
 let prog='';
 if(ph==='pre'){const m=S.items.filter(i=>i.must),d=m.filter(i=>i.done).length;prog=`<p class="prog">持ち物 必須 ${d}/${m.length}${d<m.length?' <i>まだ'+(m.length-d)+'つ</i>':''}</p>`;prog+=wxCardHTML()}
-const dayM=!p.end&&pi===ci&&typeof MEM!=='undefined'?MEM.find(m=>m.scene==='day'&&m.kind==='video'):null;
+const dayM=!p.end&&pi===ci&&typeof MEM!=='undefined'?((S.home&&MEM.find(m=>m.asset===S.home))||MEM.find(m=>m.scene==='day'&&m.kind==='video')):null;
 if(dayM){$('next').dataset.ph='mem';const tot=S.money.reduce((a,m)=>a+m.yen,0),key=['mem',dayM.asset,dayM.note,tot,MEM.length,S.name,S.date].join('|');
 if($('f1').dataset.key!==key){$('f1').dataset.key=key;
-$('f1').innerHTML=`<div class="memv"><video src="${TabiStore.url(dayM.asset)}#t=0.1" muted loop playsinline preload="metadata"${RM0.matches?'':' autoplay'}></video></div><div class="memo"><span class="ph">思い出</span><p class="mt">${esc(S.name)}の1日</p><p class="md">${dlabel()}${dayM.note?'・'+esc(dayM.note):''}</p></div>`;
+$('f1').innerHTML=`<div class="memv">${dayM.kind==='video'?`<video src="${TabiStore.url(dayM.asset)}#t=0.1" muted loop playsinline preload="metadata"${RM0.matches?'':' autoplay'}></video>`:`<img src="${TabiStore.url(dayM.asset)}" alt="">`}</div><div class="memo"><span class="ph">思い出</span><p class="mt">${esc(S.name)}の1日</p><p class="md">${dlabel()}${dayM.note?'・'+esc(dayM.note):''}</p></div>`;
 $('f2').innerHTML=`<div class="top"><span class="ph">思い出</span><span class="hint">↻</span></div><h3>${esc(S.name)}の1日のまとめ</h3><div class="mst"><span>使った金額<b>${yen(tot)}</b></span><span>記録<b>${MEM.length}件</b></span><span>予定<b>${S.plan.length}件</b></span></div><span class="det">写真や動画は「記録」のページで見られます</span>`}}
 else{$('f1').dataset.key='';
 $('f1').innerHTML=`<div class="main"><div class="top"><span class="ph">${PHN[ph]}</span>${urgent?'<span class="urg">急いで</span>':`<span class="hint">${use.length?'裏に使うもの ↻':'↻'}</span>`}</div><p class="k">${dayTag(n)}${p.k}</p><p class="ttl">${p.ttl}</p>${prog}<div class="row">${p.big?`<span class="big">${p.big}<small>${p.u}</small></span>`:''}</div></div>`+
@@ -264,10 +264,11 @@ const gkey=m=>m.grp||(m.kind==='image'?['a',m.scene,m.label||'',m.note||'',Math.
 const groupsOf=()=>{const order=id=>id==='day'?-1:id==='custom'?9999:SCN.findIndex(x=>x[0]===id);const g=new Map();
 [...MEM].sort((a,b)=>order(a.scene)-order(b.scene)||(a.ts||0)-(b.ts||0)||String(a.id).localeCompare(String(b.id))).forEach(m=>{const k=gkey(m);if(!g.has(k))g.set(k,[]);g.get(k).push(m)});return [...g.entries()]};
 const media=(m,alt)=>{const src=TabiStore.url(m.asset);return m.kind==='video'?`<video src="${src}" controls playsinline preload="metadata"></video>`:`<img src="${src}" alt="${esc(alt)}" loading="lazy">`};
+const homeA=()=>{const m=(S.home&&MEM.find(x=>x.asset===S.home))||MEM.find(x=>x.scene==='day'&&x.kind==='video');return m?m.asset:''};
 function drawMem(){
 const GG=groupsOf();$('mems').innerHTML=GG.length?'':'<li class="empty"><b>◇</b>まだ記録はありません<br>旅のあとに写真や動画を入れてみましょう</li>';if(GG.length)$('mems').innerHTML=GG.map(([k,ms])=>{const m=ms[0],K=esc(k),n=ms.length;
 const body=n>1?`<div class="car" data-car="${K}" tabindex="0" aria-label="${esc(mname(m))}の写真 ${n}枚（左右にスライド）">${ms.map((x,i)=>`<div class="slide">${media(x,mname(m)+'の写真 '+(i+1)+'/'+n)}</div>`).join('')}</div><div class="carnav"><button type="button" data-cprev="${K}" aria-label="前の写真">‹</button><span class="cnt" data-cnt="${K}">1 / ${n}</span><button type="button" data-cnext="${K}" aria-label="次の写真">›</button></div>`:media(m,mname(m)+'の写真');
-const cap=EDM===k?`<form class="medit" data-mform="${K}"><select data-mscene aria-label="場面">${sceneOpts(m.scene,true)}</select><input data-mlabel placeholder="場面の名前（例：ホテル）" aria-label="場面の名前" value="${esc(m.label||'')}"${m.scene==='custom'?'':' hidden'}><input data-mnote placeholder="ひとこと" aria-label="ひとこと" value="${esc(m.note||'')}">${n>1?`<p class="note" style="margin:0">${n}枚まとめて変わります</p>`:''}<div class="mebtn"><button type="button" data-mcancel>やめる</button><button>保存</button></div></form>`:`<div class="cap"><div><b>${esc(mname(m))}</b>${m.note?`<span>${esc(m.note)}</span>`:''}</div><button data-medit="${K}">編集</button><button data-mem="${K}">削除</button></div>`;
+const cap=EDM===k?`<form class="medit" data-mform="${K}"><select data-mscene aria-label="場面">${sceneOpts(m.scene,true)}</select><input data-mlabel placeholder="場面の名前（例：ホテル）" aria-label="場面の名前" value="${esc(m.label||'')}"${m.scene==='custom'?'':' hidden'}><input data-mnote placeholder="ひとこと" aria-label="ひとこと" value="${esc(m.note||'')}">${n>1?`<p class="note" style="margin:0">${n}枚まとめて変わります</p>`:''}<div class="mebtn"><button type="button" data-mcancel>やめる</button><button>保存</button></div></form>`:`<div class="cap"><div><b>${esc(mname(m))}</b>${m.note?`<span>${esc(m.note)}</span>`:''}</div><button data-mhome="${K}" aria-pressed="${ms.some(x=>x.asset===homeA())}">${ms.some(x=>x.asset===homeA())?'ホーム ✓':'ホームに出す'}</button><button data-medit="${K}">編集</button><button data-mem="${K}">削除</button></div>`;
 return `<li>${body}${cap}</li>`}).join('');
 document.querySelectorAll('#mems .car').forEach(c=>c.addEventListener('scroll',()=>{const i=Math.round(c.scrollLeft/Math.max(1,c.clientWidth)),el=document.querySelector(`[data-cnt="${CSS.escape(c.dataset.car)}"]`);if(el)el.textContent=`${i+1} / ${c.children.length}`},{passive:true}));
 if(ASSETS&&MDB&&!$('rvst').textContent.startsWith('アップロード'))$('rvst').textContent=MEM.length?`${MEM.length}件の記録`:'';
@@ -312,6 +313,9 @@ const data={scene:sc,label:sc==='custom'?f.querySelector('[data-mlabel]').value.
 const btn=f.querySelector('button:not([type])');btn.disabled=true;
 try{const ms=MEM.filter(x=>gkey(x)===id);for(const m of ms){await MDB.doc('memories/'+m.id).update(data)}ms.forEach(m=>Object.assign(m,data));EDM=null;drawMem();drawNext();toast('保存しました')}catch(err){btn.disabled=false;$('rvst').textContent='保存できませんでした。もう一度試してください'}});
 $('mems').addEventListener('click',async e=>{if(e.target.closest('[data-mcancel]')){EDM=null;drawMem();return}
+const hm=e.target.closest('[data-mhome]');if(hm){const k=hm.dataset.mhome,ms=(groupsOf().find(([g])=>g===k)||[])[1]||[];if(!ms.length)return;
+// まとまり（カルーセル）なら、いま見ている1枚を選ぶ
+const c=carOf(k),i=c?Math.round(c.scrollLeft/Math.max(1,c.clientWidth)):0,m=ms[Math.min(i,ms.length-1)];S.home=m.asset;save();drawMem();drawNext();toast('ホームに出す記録を変えました');return}
 const ed=e.target.closest('[data-medit]');if(ed){EDM=ed.dataset.medit;delArm=null;drawMem();const inp=document.querySelector('[data-mform] [data-mnote]');if(inp)inp.focus();return}
 const cp=e.target.closest('[data-cprev]');if(cp){carGo(cp.dataset.cprev,-1);return}
 const cn=e.target.closest('[data-cnext]');if(cn){carGo(cn.dataset.cnext,1);return}
