@@ -1,4 +1,4 @@
-const APPV='2026-12-31a';
+const APPV='2026-12-31b';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -653,7 +653,7 @@ addEventListener('touchmove',e=>{if(!sc)return;const t=e.touches[0],d=t.clientY-
 if(!on){if(Math.abs(dx)>Math.abs(d)||d<=0||sc.scrollTop>0){if(Math.abs(dx)>8||d<0)sc=null;return}on=true;ind.style.transition='none'}
 dy=d*.55;set(dy)},{passive:true});
 const end=()=>{if(!sc)return;const go=on&&dy>=TH;sc=null;on=false;ind.style.transition='';
-if(go){busy=true;ind.classList.add('spin');ind.style.transform='translate(-50%,24px)';ind.style.opacity='1';try{flush()}catch(_){}setTimeout(()=>location.reload(),350)}
+if(go){busy=true;ind.classList.add('spin');ind.style.transform='translate(-50%,24px)';ind.style.opacity='1';try{flush()}catch(_){}posSave();setTimeout(()=>location.reload(),350)}
 else{ind.style.transform='translate(-50%,-56px)';ind.style.opacity='0';ind.classList.remove('ready')}};
 addEventListener('touchend',end,{passive:true});addEventListener('touchcancel',end,{passive:true})})();
 const strOK=v=>v==null||typeof v==='string';
@@ -1007,5 +1007,13 @@ try{localStorage.setItem(TK+tid,JSON.stringify(t))}catch(e){toast('保存でき�
 if(MDB)MDB.doc('trips/'+tid).set(t).catch(()=>{});S.tmp=false;S.view=null;switchTrip(tid,0);toast('一覧に保存しました')};
 
 addEventListener('hashchange',()=>{if(/^#t=/.test(location.hash))openShared();else if(/^#i=/.test(location.hash))openImport()});
-start({});if(/^#i=/.test(location.hash)){if(NOTRIP)openList(true);openImport()}else if(/^#t=/.test(location.hash))openShared();else if(NOTRIP)openList(true);else{drawWx('');loadWx();pickStart()}
+// 再読み込みしても、さっきまで見ていたページと位置に戻る
+const posSave=()=>{try{const pg=PG.querySelectorAll('.pg')[pgIdx()];sessionStorage.setItem('tabibi-pos',JSON.stringify({tid:S.tid,list:!$('tlist').hidden,page:pgIdx(),y:pg?pg.scrollTop:0,ly:$('tlist').scrollTop,t:Date.now()}))}catch(e){}};
+addEventListener('pagehide',posSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')posSave()});
+function posRestore(){let p=null;try{p=JSON.parse(sessionStorage.getItem('tabibi-pos')||'null');sessionStorage.removeItem('tabibi-pos')}catch(e){}
+if(!p||Date.now()-p.t>30*60*1000)return false;if(p.list){openList();requestAnimationFrame(()=>{$('tlist').scrollTop=p.ly||0});return true}
+if(!p.tid||!readTrip(p.tid))return false;if(p.tid!==S.tid)switchTrip(p.tid,p.page||0);
+const go=()=>{PG.scrollTo({left:(p.page||0)*PG.clientWidth,behavior:'instant'});const pg=PG.querySelectorAll('.pg')[p.page||0];if(pg)pg.scrollTop=p.y||0};
+requestAnimationFrame(()=>{go();setTimeout(go,120)});return true}
+start({});if(/^#i=/.test(location.hash)){if(NOTRIP)openList(true);openImport()}else if(/^#t=/.test(location.hash))openShared();else if(NOTRIP)openList(true);else{drawWx('');loadWx();if(!posRestore())pickStart()}
 }
