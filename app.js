@@ -1,4 +1,4 @@
-const APPV='2026-12-31g';
+const APPV='2026-12-31h';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -254,8 +254,10 @@ $('mline').innerHTML=b!=null?`残り予算：<b>${yen(b-tot)}</b>`:`使った金
 const n=now();let cur=SCN[0]?SCN[0][0]:'';for(const [id,,t] of SCN)if(t&&T(t)<=n)cur=id;
 if(!$('mscn').dataset.touched){$('mscn').innerHTML=SCN.map(([id,l])=>`<option value="${esc(id)}"${id===cur?' selected':''}>場面：${esc(l)}</option>`).join('')+'<option value="custom">その他（手入力）</option>';$('mscl').hidden=true}
 const list=[...S.money].sort((a,b)=>(SCN.findIndex(x=>x[0]===a.at))-(SCN.findIndex(x=>x[0]===b.at)));
-$('mlist').innerHTML=list.length?'':'<li class="empty" style="display:block"><b>¥</b>まだ記録はありません</li>';if(list.length)$('mlist').innerHTML=list.map(m=>`<li${MEDIT===m.id?' class="editing"':''}>${dot0(m.cat)}<span class="nm2">${esc(m.name)}<span>${esc(m.cat)}・${esc(m.at==='custom'?(m.atl||'その他'):scnName(m.at))}</span></span><b>${yen(m.yen)}</b><button data-medt="${esc(m.id)}" aria-label="${esc(m.name)}を編集">編集</button><button data-mdel="${esc(m.id)}" aria-label="${esc(m.name)}を削除">削除</button></li>`).join('');
+$('mlist').innerHTML=list.length?'':'<li class="empty" style="display:block"><b>¥</b>まだ記録はありません</li>';if(list.length)$('mlist').innerHTML=list.map(m=>{const col=(MC.find(x=>x[0]===m.cat)||MC[5])[1];
+return `<li style="--mc:${col}"${MEDIT===m.id?' class="editing"':''}><span class="mband" aria-hidden="true"></span><div class="mbody"><div class="mtop"><span class="nm2">${wbr(m.name)}</span><b>${yen(m.yen)}</b></div><div class="mbot"><span class="mmeta">${esc(m.cat)}・${esc(m.at==='custom'?(m.atl||'その他'):scnName(m.at))}</span><button data-medt="${esc(m.id)}" aria-label="${esc(m.name)}を編集">編集</button><button data-mdel="${esc(m.id)}" aria-label="${esc(m.name)}を削除">削除</button></div></div></li>`}).join('');
 }
+const wbr=t=>esc(t).split(/([（(][^）)]*[）)])/).map(x=>/^[（(]/.test(x)?`<wbr><span class="nw">${x}</span><wbr>`:x.replace(/([ 　])/g,'$1<wbr>')).join('');
 const dot0=c=>{const col=(MC.find(x=>x[0]===c)||MC[5])[1];return `<span class="dot" style="background:${col}"></span>`};
 
 let ASSETS=null,MDB=null,MEM=[],ALLMEM=[],delArm=null,EDM=null;

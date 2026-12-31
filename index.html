@@ -469,12 +469,20 @@ body:not(.tledit-on) .tl>li.ins{display:none!important}
 .madd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:16px}
 .madd .w{grid-column:1/-1}
 .mlist{margin:14px 0 0;padding:0;list-style:none}
-.mlist li{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}
+.mlist li{display:flex;align-items:stretch;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+/* カテゴリの色は、丸ではなく左の帯で見せる */
+.mlist .mband{flex:none;width:6px;border-radius:3px;background:var(--mc)}
+.mlist .mbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.mlist .mtop{display:flex;align-items:baseline;gap:12px}
+.mlist .mtop .nm2{flex:1;min-width:0;font-weight:700;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.mlist .nm2 .nw{display:block;font-size:13px;font-weight:500;color:var(--sub);margin-top:2px}
+.mlist .mbot{display:flex;align-items:center;gap:8px}
+.mlist .mmeta{flex:1;min-width:0;font-size:13px;color:var(--sub)}
 .mlist li:last-child{border-bottom:0}
 .mlist .nm2{flex:1;min-width:0}
 .mlist .nm2 span{display:block;font-size:13px;color:var(--sub)}
 .mlist b{white-space:nowrap}
-.mlist button{background:none;color:var(--sub);border:1.5px solid var(--line);min-height:36px;padding:0 10px;font-size:13px}
+.mlist button{background:none;color:var(--sub);border:1.5px solid var(--line);min-height:32px;padding:0 12px;font-size:13px}
 </style>
 <h2 id="sec-mo" class="pg2h">お金</h2>
 <section class="mon">
