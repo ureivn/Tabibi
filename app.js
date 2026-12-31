@@ -1,4 +1,4 @@
-const APPV='2026-12-31e';
+const APPV='2026-12-31f';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -157,6 +157,7 @@ const SHADE={pre:[['#ff6f59','#2a1410'],['#ff9b8b','#2a1410'],['#e85a45','#fff']
 const PCOL={pre:'#ff6f59',go:'#00b4d8',here:'#f4c430',home:'#1f2f57'};
 const PVARS={pre:'--tint:#fff3f0;--pat:#ff6f5924;--edge:#ffd3ca',go:'--tint:#eaf8fc;--pat:#00b4d824;--edge:#bfe9f4',here:'--tint:#fff8e2;--pat:#e0a80033;--edge:#f2dd9c',home:'--tint:#eef0f7;--pat:#1f2f5720;--edge:#cfd4e6'};
 
+const phr=t=>String(t).replace(/(、|・)/g,'$1\u0001').replace(/(ここから)/g,'\u0001$1').split('\u0001').filter(Boolean).map(x=>`<span class="nb">${x}</span>`).join('');
 function drawTL(){
 const insB=r=>S.ro?'':`<li class="ins"><button type="button" data-ins="${esc(r.id)}" aria-label="このあとに予定を足す"><span>＋</span></button></li>`;
 // タイムラインは上から下へ、いつも時刻の順の1本。「行き・現地・帰り」は行の左の色と、切りかわる所の目印で見せる
@@ -179,7 +180,7 @@ skip=c;lastC=c;lastD=d;prev=i.rs[i.rs.length-1];return}
 if(c!==lastC){const T0=x.empty?'':tog(c,true);const phChanged=!lastC||(lastC.ph||'here')!==ph||(MD&&d!==lastD&&!plain(c));
 if(phChanged){let lab=PHN[ph]||c.n,sent=false;if(ph==='here'&&prev&&prev.k==='mv'&&prev.dest&&(lastC&&lastC.ph==='go')&&(sent=true))lab=`${prev.to?h(prev.to)+' ':''}${E(prev.dest)}に着いたら、ここから現地`;
 else if(ph==='home'&&lastC)lab='ここから帰り';if(!plain(c)&&!sent)lab+=`・${E(c.n)}`;
-if(!(MD&&d!==lastD&&ph==='here'&&plain(c)&&lastC&&lastC.ph==='here'))out+=`<li class="phm ph-${ph}"><span>${lab}</span>${T0}</li>`;else out+=`<li class="phm ph-${ph}"><span>${/^\d+日目$/.test(c.n)?(PHN[ph]||'現地'):E(c.n)}</span>${T0}</li>`}
+if(!(MD&&d!==lastD&&ph==='here'&&plain(c)&&lastC&&lastC.ph==='here'))out+=`<li class="phm ph-${ph}"><span>${phr(lab)}</span>${T0}</li>`;else out+=`<li class="phm ph-${ph}"><span>${/^\d+日目$/.test(c.n)?(PHN[ph]||'現地'):E(c.n)}</span>${T0}</li>`}
 else out+=/^\d+日目$/.test(c.n)?`<li class="phm ph-${ph}"><span>${PHN[ph]||'現地'}</span>${T0}</li>`:`<li class="chn">${E(c.n)} ${T0}</li>`}
 lastD=d;lastC=c;
 if(x.empty){out+=`<li class="tlempty"><button type="button" data-addch="${E(c.n)}">＋ ここに予定を足す</button></li>`;return}
