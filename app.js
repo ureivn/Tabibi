@@ -1,4 +1,4 @@
-const APPV='2026-12-31c';
+const APPV='2026-12-31d';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -357,7 +357,7 @@ $('shT').textContent=r?'予定を編集':'予定を追加';$('pdel').hidden=!r;$
 fillCh($('pch'),r?r.ch:curCh(),true);$('pch').dataset.auto=r?'':'1';$('pch').onchange=()=>{$('pch').dataset.auto=''};$('pnewch').hidden=true;$('pchn').value='';
 const v=(x)=>x||'';setK(r?r.k:'st');
 $('pt').value=v(r&&r.t);$('pb').value=r&&r.k==='st'?v(r.b):'';$('pu').value=v(r&&r.u);
-$('ptag').value=r&&r.k==='mv'&&TAGS.includes(r.tag)?r.tag:'電車';$('pn').value=v(r&&r.n);$('pmf').value=r&&r.k==='mv'?v(r.f):'';$('pmto').value=r&&r.k==='mv'?v(r.to):'';$('pdest').value=v(r&&r.dest);$('pfrom').value=v(r&&r.from);$('papl').value=v(r&&r.apl);$('pseat').value=v(r&&r.seat);$('ppl').value=v(r&&r.pl);
+$('ptag').value=r&&r.k==='mv'&&TAGS.includes(r.tag)?r.tag:'電車';$('pn').value=v(r&&r.n);$('pmf').value=r&&r.k==='mv'?v(r.f):'';$('pmto').value=r&&r.k==='mv'?v(r.to):'';$('pdest').value=v(r&&r.dest);$('pfrom').value=v(r&&r.from);$('papl').value=v(r&&r.apl);$('pseat').value=v(r&&r.seat);{const fm=r&&S.money.find(m=>m.ref===r.id);$('pfare').value=fm?String(fm.yen):''}$('ppl').value=v(r&&r.pl);
 $('peb').value=r&&r.k==='ev'?v(r.b):'';$('pef').value=r&&r.k==='ev'?v(r.f):'';$('peto').value=r&&r.k==='ev'?v(r.to):'';$('pwho').value=v(r&&r.who);
 $('pp').value=v(r&&r.p);{const ci=!!(r&&r.k==='st'&&/チェックイン/.test(r.p||''));$('pciL').hidden=!ci;$('ptL').hidden=ci;$('ptT').hidden=true;
 document.querySelectorAll('[data-chips=pci] [data-tag]').forEach(b=>b.setAttribute('aria-pressed',String(ci&&!!r.t&&b.dataset.tag===r.t)));
@@ -378,8 +378,11 @@ if(k==='st'){const b=$('pb').value.trim();if(!b){$('perr').textContent='名前�
 if(k==='mv'){const n=$('pn').value.trim();if(!n){$('perr').textContent='便名・路線を入れてください（徒歩なら「駅まで歩く」など）';return}const f=nT($('pmf').value),to=nT($('pmto').value);if(f&&to&&to<f){$('perr').textContent='到着が出発より前になっています';return}Object.assign(r,{tag:old&&old.k==='mv'?$('ptag').value:guessTag(n+' '+$('ptag').value),n,f,to,dest:$('pdest').value.trim(),from:$('pfrom').value.trim(),pl:$('ppl').value.trim(),apl:$('papl').value.trim(),seat:$('pseat').value.trim()});if(PSTOPS)r.stops=PSTOPS}
 if(k==='ev'){const b=$('peb').value.trim();if(!b){$('perr').textContent='名前を入れてください';return}const f=nT($('pef').value),to=nT($('peto').value);if(f&&to&&to<f){$('perr').textContent='終了が開始より前になっています';return}Object.assign(r,{b,f,to,who:$('pwho').value.trim()})}
 if(old)S.plan[S.plan.indexOf(old)]=r;else{if($('pch').dataset.auto==='1'&&tOf(r))r.ch=chFor(tOf(r),dayOfCh(r.ch));S.plan.push(r)}if(PEXTRA&&r.k==='mv'){PEXTRA.forEach((l,i)=>S.plan.push(Object.assign({k:'mv',id:'p'+Date.now()+'x'+i,ch:r.ch},l,l.stops&&l.stops.length?{}:{stops:undefined})));PEXTRA=null}
-savePlan();all();snap();closeSheet($('sheet'));toast(old?'保存しました':'予定を追加しました')});
-$('pdel').onclick=()=>{const i=S.plan.findIndex(x=>x.id===EDID);if(i<0)return;const r=S.plan[i];S.plan.splice(i,1);savePlan();all();snap();closeSheet($('sheet'));toast('予定を削除しました',()=>{S.plan.splice(i,0,r);savePlan();all();snap()})};
+let fareMsg='';if(r.k==='mv'){const y=parseInt($('pfare').value.replace(/[^\d]/g,''),10),i=S.money.findIndex(m=>m.ref===r.id);
+if(y>0){const nm=(r.from&&r.dest?`${r.from}→${r.dest} `:'')+(r.n&&r.n!==r.tag?r.n:(r.tag||'移動'));const e={id:i>=0?S.money[i].id:'f'+r.id,ref:r.id,name:nm.slice(0,60),cat:'交通',yen:y,at:r.id,atl:''};if(i>=0){if(S.money[i].yen!==y)fareMsg='・運賃を直しました';S.money[i]=Object.assign(S.money[i],e)}else{S.money.push(e);fareMsg='・運賃をお金に入れました'}save();drawMoney()}
+else if(i>=0){S.money.splice(i,1);save();drawMoney();fareMsg='・運賃をお金から外しました'}}
+savePlan();all();snap();closeSheet($('sheet'));toast((old?'保存しました':'予定を追加しました')+fareMsg)});
+$('pdel').onclick=()=>{const i=S.plan.findIndex(x=>x.id===EDID);if(i<0)return;const r=S.plan[i];S.plan.splice(i,1);const fi=S.money.findIndex(m=>m.ref===r.id),fm=fi>=0?S.money.splice(fi,1)[0]:null;if(fm){save();drawMoney()}savePlan();all();snap();closeSheet($('sheet'));toast(fm?'予定と運賃を削除しました':'予定を削除しました',()=>{S.plan.splice(i,0,r);if(fm){S.money.splice(fi,0,fm);save();drawMoney()}savePlan();all();snap()})};
 $('pcancel').onclick=()=>closeSheet($('sheet'));
 $('addPlan').onclick=()=>openEditor(null);
 $('qadd').addEventListener('submit',e=>{e.preventDefault();const v=$('qin').value.trim();if(!v)return;const r=parseMemo(v,curCh());
@@ -687,7 +690,7 @@ $('rvst').textContent='';toast(`記録を${n}件入れました`+(skip?`（${ski
 async function importData(d){
 if(!d||d.app!=='tabibi'||!Array.isArray(d.plan)){toast('Tabibiのバックアップではありません');return}
 const plan=cleanArr(d.plan,['k','id','ch','t','u','b','p','ph','tag','f','to','n','from','dest','pl','apl','seat','stops','who','addr','link']);
-const items=cleanArr(d.items,['id','name','cat','must','at','done']),money=cleanArr(d.money,['id','name','cat','yen','at','atl']),chs=cleanArr(d.chs,['n','ph','d']);
+const items=cleanArr(d.items,['id','name','cat','must','at','done']),money=cleanArr(d.money,['id','name','cat','yen','at','atl','ref']),chs=cleanArr(d.chs,['n','ph','d']);
 if(!plan||plan.some(r=>!['st','mv','ev'].includes(r.k)||!strOK(r.t)||!strOK(r.f)||!strOK(r.to))){toast('予定の形が正しくありません');return}
 plan.forEach(r=>{if(r.link&&!/^https:\/\//.test(String(r.link)))delete r.link;if(r.stops&&!Array.isArray(r.stops))delete r.stops});
 if(money)money.forEach(m=>{m.yen=Math.max(0,Number(m.yen)||0)});
