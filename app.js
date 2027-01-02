@@ -1,4 +1,4 @@
-const APPV='2027-01-02a';
+const APPV='2027-01-02b';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -394,7 +394,33 @@ $('qin').value='';savePlan();all();snap();toast('予定を追加しました');c
 $('tripBtn').onclick=()=>{$('tname').value=S.name;$('tdate').value=S.date;$('tend').value=S.end||S.date;$('tplace').value=S.place||'';openSheet($('tsheet'),$('tname'))};
 $('tcancel').onclick=()=>closeSheet($('tsheet'));
 $('tform').addEventListener('submit',e=>{e.preventDefault();S.name=$('tname').value.trim()||'旅行';if($('tdate').value)S.date=$('tdate').value;{const e=$('tend').value;S.end=e&&e>S.date?e:S.date;const nd=nDays();for(let i=0;i<nd;i++)if(nd>1&&!S.chs.some(c=>(c.d||0)===i))S.chs.push({n:`${i+1}日目`,ph:'here',d:i})}S.place=$('tplace').value.trim();savePlan();all();loadWx();snap();closeSheet($('tsheet'))});
-$('tl').addEventListener('click',e=>{if(S.ro)return;const ib=e.target.closest('[data-ins]');if(ib){openIns(ib.dataset.ins);return}const ac=e.target.closest('[data-addch]');if(ac){openEditor(null);$('pch').value=ac.dataset.addch;return}if(e.target.closest('a,summary,details,[data-ch]'))return;const li=e.target.closest('[data-edit]');if(li)openEditor(li.dataset.edit)});
+$('tl').addEventListener('click',e=>{if(S.ro)return;if(DRAGGED){DRAGGED=false;return}
+const mk=e.target.closest('li.st>.rail,li.ev>.rail');if(mk){const li=mk.closest('[data-edit]'),i=S.plan.findIndex(x=>x.id===li.dataset.edit);if(i<0)return;const r=S.plan[i],old=Object.assign({},r);
+const nr=r.k==='st'?Object.assign({},r,{k:'ev',f:r.t||'',to:'',who:r.who||''}):Object.assign({},r,{k:'st',t:r.f||''});if(nr.k==='ev')delete nr.t;else{delete nr.f;delete nr.to}
+S.plan[i]=nr;savePlan();all();snap();toast(nr.k==='ev'?`「${r.b}」を★本命にしました`:`「${r.b}」を○予定にしました`,()=>{const j=S.plan.findIndex(x=>x.id===old.id);if(j>=0)S.plan[j]=old;savePlan();all();snap()});return}
+const ib=e.target.closest('[data-ins]');if(ib){openIns(ib.dataset.ins);return}const ac=e.target.closest('[data-addch]');if(ac){openEditor(null);$('pch').value=ac.dataset.addch;return}if(e.target.closest('a,summary,details,[data-ch]'))return;const li=e.target.closest('[data-edit]');if(li)openEditor(li.dataset.edit)});
+let DRAGGED=false;
+(()=>{const tl=$('tl');let lt=0,st=null,drag=null;
+const rows=()=>[...tl.querySelectorAll('li[data-edit]')];
+const scroller=()=>tl.closest('.pg')||document.scrollingElement;
+const cancel=()=>{clearTimeout(lt);st=null};
+tl.addEventListener('pointerdown',e=>{if(S.ro||e.button>0)return;const li=e.target.closest('li[data-edit]');if(!li||e.target.closest('a,button,summary,details,.rail'))return;
+st={li,x:e.clientX,y:e.clientY,id:e.pointerId};clearTimeout(lt);lt=setTimeout(()=>begin(e),450)});
+addEventListener('pointermove',e=>{if(st&&!drag&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>8)cancel();if(drag)move(e.clientY)});
+addEventListener('pointerup',()=>{if(drag)drop();else cancel()});addEventListener('pointercancel',()=>{if(drag)end(false);else cancel()});
+document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+function begin(){if(!st)return;const li=st.li,R=li.getBoundingClientRect();drag={li,id:li.dataset.edit,y0:st.y,top:R.top,h:R.height,tgt:null,after:false};window.TLDRAG=true;
+try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}document.body.classList.add('tldragging');li.classList.add('lifted');move(st.y)}
+function move(y){const d=drag;d.li.style.transform=`translateY(${y-d.y0}px) scale(1.02)`;
+const sc=scroller(),vh=innerHeight;if(y<90)sc.scrollTop-=12;else if(y>vh-110)sc.scrollTop+=12;
+let best=null,bd=1e9;rows().forEach(li=>{if(li===d.li)return;const R=li.getBoundingClientRect(),m=R.top+R.height/2,dist=Math.abs(y-m);if(dist<bd){bd=dist;best={li,after:y>m}}});
+tl.querySelectorAll('.drop-b,.drop-a').forEach(x=>x.classList.remove('drop-b','drop-a'));if(best){best.li.classList.add(best.after?'drop-a':'drop-b');d.tgt=best.li.dataset.edit;d.after=best.after}}
+function end(ok){const d=drag;drag=null;st=null;window.TLDRAG=false;document.body.classList.remove('tldragging');tl.querySelectorAll('.drop-b,.drop-a').forEach(x=>x.classList.remove('drop-b','drop-a'));if(d){d.li.classList.remove('lifted');d.li.style.transform=''}return d}
+function drop(){const d=end(true);DRAGGED=true;setTimeout(()=>{DRAGGED=false},400);if(!d||!d.tgt||d.tgt===d.id)return;
+const before=S.plan.map(r=>Object.assign({},r)),i=S.plan.findIndex(r=>r.id===d.id);if(i<0)return;const r=S.plan.splice(i,1)[0],tg=S.plan.find(x=>x.id===d.tgt);if(!tg){S.plan.splice(i,0,r);return}
+r.ch=tg.ch;let j=S.plan.indexOf(tg)+(d.after?1:0);S.plan.splice(j,0,r);
+const want=S.plan.indexOf(r);sortPlan();const moved=S.plan.indexOf(r)!==want;savePlan();all();snap();
+toast(moved&&tOf(r)?`時刻（${tOf(r)}）の順に並べました`:'予定を動かしました',()=>{S.plan=before;savePlan();all();snap()})}})();
 // memo parser
 const TM=/(99|\d{1,2})[:：](\d{2})/;
 const pad=(h,m)=>h==='99'?'':String(+h).padStart(2,'0')+':'+m;
@@ -663,7 +689,7 @@ const TH=80;let sc=null,y0=0,x0=0,dy=0,on=false,busy=false;
 const set=(d,txt)=>{ind.style.transform=`translate(-50%,${Math.min(d,110)-56}px)`;ind.style.opacity=String(Math.min(1,d/TH));ind.classList.toggle('ready',d>=TH)};
 addEventListener('touchstart',e=>{if(busy||e.touches.length!==1)return;const t=e.target;if(t.closest('input,textarea,select,.sheet:not([hidden]),#wheel,[contenteditable]'))return;
 sc=t.closest('.pg,.tlist');if(!sc||sc.scrollTop>0){sc=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;on=false},{passive:true});
-addEventListener('touchmove',e=>{if(!sc)return;const t=e.touches[0],d=t.clientY-y0,dx=t.clientX-x0;
+addEventListener('touchmove',e=>{if(!sc||window.TLDRAG)return;const t=e.touches[0],d=t.clientY-y0,dx=t.clientX-x0;
 if(!on){if(Math.abs(dx)>Math.abs(d)||d<=0||sc.scrollTop>0){if(Math.abs(dx)>8||d<0)sc=null;return}on=true;ind.style.transition='none'}
 dy=d*.55;set(dy)},{passive:true});
 const end=()=>{if(!sc)return;const go=on&&dy>=TH;sc=null;on=false;ind.style.transition='';
