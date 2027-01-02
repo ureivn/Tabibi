@@ -1,4 +1,4 @@
-const APPV='2027-01-02c';
+const APPV='2027-01-02d';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -76,7 +76,7 @@ if(r.to)out.push({end:ab(r,r.to),k:'乗車中',ttl:r.dest?r.dest+'に着く':'�
 if(r.k==='ev'){const pa=prevSt&&prevSt.t===r.f?prevSt.id:'';if(r.f)out.push({end:ab(r,r.f),k:'次の予定',ttl:r.b,big:hh(r.f),u:'から',det:r.p||'',at:[r.id,pa],ph});
 if(r.to)out.push({end:ab(r,r.to),k:'予定中',ttl:r.b,big:hh(r.to),u:'まで',det:r.p||(r.who?`「${r.who}」といっしょ`:''),at:[r.id,pa],ph});
 if(!r.f&&!r.to){const nx=P.slice(i+1).find(x=>tOf(x)),e0=nx?ab(nx,tOf(nx)):ab(r,'23:59');if(e0){const [H,M]=e0.split(':').map(Number),mm=H*60+M-1,nd=String(Math.floor(mm/60)).padStart(3,'0')+':'+String(mm%60).padStart(2,'0');
-const l=out.find(x=>x.star&&x.end===nd);if(l)l.det=(l.det&&!/^次は/.test(l.det)?l.det+'・':'')+`そのあと ${r.b}`;else out.push({end:nd,k:'本命',ttl:r.b,big:'★',u:'',det:r.p||(nx?`次は ${hh(tOf(nx))} ${nx.k==='mv'?nx.n:nx.b}`:''),at:[r.id],ph,star:true})}}}});
+const l=out.find(x=>x.star&&x.end===nd);if(l)l.det=(l.det?l.det+'・':'')+`そのあと ${r.b}`;else out.push({end:nd,k:'本命',ttl:r.b,big:'',u:'',det:r.p||'',nx:nx?`次は ${hh(tOf(nx))} ${nx.k==='mv'?(nx.n&&nx.n!==nx.tag?nx.n:nx.tag):nx.b}`:'',at:[r.id],ph,star:true})}}}});
 out.sort((a,b)=>a.end.localeCompare(b.end));
 const ded=[];for(const e of out){const l=ded[ded.length-1];if(l&&l.end===e.end){const [keep,drop]=PR[e.k]>PR[l.k]?[e,l]:[l,e];if(keep.k==='予定中'&&drop.k==='次に乗る')keep.det=`そのあと ${drop.big}発 ${drop.ttl}`+(drop.plat?`（${drop.plat}）`:'');ded[ded.length-1]=keep}else ded.push(e)}
 const todo=P.filter(r=>r.k==='mv'&&!tOf(r)).length,lastPh=P.length?(P[P.length-1].ph||chPh(P[P.length-1].ch)):'home';
@@ -143,7 +143,7 @@ if($('f1').dataset.key!==key){$('f1').dataset.key=key;
 $('f1').innerHTML=`<div class="memv">${dayM.kind==='video'?`<video src="${TabiStore.url(dayM.asset)}#t=0.1" muted loop playsinline preload="metadata"${RM0.matches?'':' autoplay'}></video>`:`<img src="${TabiStore.url(dayM.asset)}" alt="">`}</div><div class="memo"><span class="ph">思い出</span><p class="mt">${esc(S.name)}の1日</p><p class="md">${dlabel()}${dayM.note?'・'+esc(dayM.note):''}</p></div>`;
 $('f2').innerHTML=`<div class="top"><span class="ph">思い出</span><span class="hint">↻</span></div><h3>${esc(S.name)}の1日のまとめ</h3><div class="mst"><span>使った金額<b>${yen(tot)}</b></span><span>記録<b>${MEM.length}件</b></span><span>予定<b>${S.plan.length}件</b></span></div><span class="det">写真や動画は「記録」のページで見られます</span>`}}
 else{$('f1').dataset.key='';
-$('f1').innerHTML=`<div class="main"><div class="top"><span class="ph">${PHN[ph]}</span>${urgent?'<span class="urg">急いで</span>':`<span class="hint">${use.length?'裏に使うもの ↻':'↻'}</span>`}</div><p class="k">${dayTag(n)}${p.k}</p><p class="ttl">${p.ttl}</p>${prog}<div class="row">${p.big?`<span class="big">${p.big}<small>${p.u}</small></span>`:''}</div></div>`+
+$('f1').innerHTML=`<div class="main"><div class="top"><span class="ph">${PHN[ph]}</span>${urgent?'<span class="urg">急いで</span>':`<span class="hint">${use.length?'裏に使うもの ↻':'↻'}</span>`}</div><p class="k">${dayTag(n)}${p.k}</p><p class="ttl${p.star?' ttl-star':''}">${p.ttl}</p>${p.star&&p.nx?`<p class="nxt">${esc(p.nx)}</p>`:''}${prog}<div class="row">${p.big?`<span class="big">${p.big}<small>${p.u}</small></span>`:''}</div></div>`+
 `<div class="stub">${lab?`<small>${lab}</small><span class="v">${p.plat.replace(' ','<br>')}</span><span class="cd">${cd}</span>${dots}`:`<small>${cd?'あと':''}</small><span class="v cdv">${cd.replace('あと ','').replace('時間','時間<br>').replace('日 ','日<br>')}</span>${dots}`}</div>`;
 $('f2').innerHTML=`<div class="top"><span class="ph">${PHN[ph]}</span><span class="hint">↻</span></div><h3>${use.length?'この場面で使うもの':'この場面で使うものはありません'}</h3>${use.map(i=>`<span class="use">${dot(i.cat)}${esc(i.name)}</span>`).join('')}${det?`<span class="det">${det}</span>`:''}`}
 $('prev').hidden=false;$('prevBack').hidden=pi===ci;
