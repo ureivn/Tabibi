@@ -1,4 +1,4 @@
-const APPV='2027-01-02b';
+const APPV='2027-01-02c';
 {
 const D=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const T=s=>{const d=(typeof S!=='undefined'&&S.date)||D,[h,m]=String(s).split(':').map(Number);return new Date(new Date(`${d}T00:00:00+09:00`).getTime()+((h||0)*60+(m||0))*60000)};
@@ -66,7 +66,7 @@ function sortPlan(){const ci=n=>{const i=S.chs.findIndex(c=>c.n===n);return i<0?
 const key=new Map(),last={};S.plan.forEach(r=>{const t=tOf(r);if(t)last[r.ch]=t;key.set(r,t||last[r.ch]||'')});
 S.plan=S.plan.map((r,i)=>[r,i]).sort((a,b)=>ci(a[0].ch)-ci(b[0].ch)||key.get(a[0]).localeCompare(key.get(b[0]))||a[1]-b[1]).map(x=>x[0])}
 let PH=[],SCN=[];
-function buildPH(){const out=[],P=S.plan,PR={'予定中':6,'次に乗る':5,'乗車中':4,'やること':3,'次の予定':1,'移動':0};
+function buildPH(){const out=[],P=S.plan,PR={'本命':2,'予定中':6,'次に乗る':5,'乗車中':4,'やること':3,'次の予定':1,'移動':0};
 P.forEach((r,i)=>{const ph=r.ph||chPh(r.ch);
 const prevSt=[...P.slice(0,i)].reverse().find(x=>x.k==='st'),nextSt=P.slice(i+1).find(x=>x.k==='st');
 if(r.k==='st'&&r.t&&r.u)out.push({end:ab(r,r.t),k:'やること',ttl:r.b,big:hh(r.t),u:r.u,det:r.p||'',at:[r.id],ph});
@@ -74,7 +74,9 @@ if(r.k==='mv'){if(isWalk(r)){if(r.to)out.push({end:ab(r,r.to),k:'移動',ttl:r.n
 else{if(r.f)out.push({end:ab(r,r.f),k:'次に乗る',ttl:r.n,big:hh(r.f),u:'発',plat:r.pl||'',det:r.p||'',at:[r.id,prevSt?prevSt.id:''],ph});
 if(r.to)out.push({end:ab(r,r.to),k:'乗車中',ttl:r.dest?r.dest+'に着く':'到着',big:hh(r.to),u:'着',plat:/号車/.test(r.pl||'')?r.pl:'',det:'',stops:r.stops&&r.stops.map(s=>[s[0],ab(r,s[1])]),at:[r.id,nextSt?nextSt.id:''],ph})}}
 if(r.k==='ev'){const pa=prevSt&&prevSt.t===r.f?prevSt.id:'';if(r.f)out.push({end:ab(r,r.f),k:'次の予定',ttl:r.b,big:hh(r.f),u:'から',det:r.p||'',at:[r.id,pa],ph});
-if(r.to)out.push({end:ab(r,r.to),k:'予定中',ttl:r.b,big:hh(r.to),u:'まで',det:r.p||(r.who?`「${r.who}」といっしょ`:''),at:[r.id,pa],ph})}});
+if(r.to)out.push({end:ab(r,r.to),k:'予定中',ttl:r.b,big:hh(r.to),u:'まで',det:r.p||(r.who?`「${r.who}」といっしょ`:''),at:[r.id,pa],ph});
+if(!r.f&&!r.to){const nx=P.slice(i+1).find(x=>tOf(x)),e0=nx?ab(nx,tOf(nx)):ab(r,'23:59');if(e0){const [H,M]=e0.split(':').map(Number),mm=H*60+M-1,nd=String(Math.floor(mm/60)).padStart(3,'0')+':'+String(mm%60).padStart(2,'0');
+const l=out.find(x=>x.star&&x.end===nd);if(l)l.det=(l.det&&!/^次は/.test(l.det)?l.det+'・':'')+`そのあと ${r.b}`;else out.push({end:nd,k:'本命',ttl:r.b,big:'★',u:'',det:r.p||(nx?`次は ${hh(tOf(nx))} ${nx.k==='mv'?nx.n:nx.b}`:''),at:[r.id],ph,star:true})}}}});
 out.sort((a,b)=>a.end.localeCompare(b.end));
 const ded=[];for(const e of out){const l=ded[ded.length-1];if(l&&l.end===e.end){const [keep,drop]=PR[e.k]>PR[l.k]?[e,l]:[l,e];if(keep.k==='予定中'&&drop.k==='次に乗る')keep.det=`そのあと ${drop.big}発 ${drop.ttl}`+(drop.plat?`（${drop.plat}）`:'');ded[ded.length-1]=keep}else ded.push(e)}
 const todo=P.filter(r=>r.k==='mv'&&!tOf(r)).length,lastPh=P.length?(P[P.length-1].ph||chPh(P[P.length-1].ch)):'home';
@@ -130,9 +132,9 @@ const n=now(),ci=PH.findIndex(x=>!x.end||n<T(x.end)),pi=S.peek!=null&&S.peek>ci&
 let det=p.det;
 if(p.stops&&pi===ci){const s=p.stops.find(([,t])=>n<T(t));det=s?`次は${s[0]} ${hh(s[1])}着`:''}
 const use=(p.at||[]).filter(Boolean).length?S.items.filter(i=>atOf(i).some(a=>p.at.includes(a))):[];
-const rem=p.end?T(p.end)-n:0,urgent=pi===ci&&p.end&&rem>0&&rem<=10*60000;
+const rem=p.end&&!p.star?T(p.end)-n:0,urgent=pi===ci&&!p.star&&p.end&&rem>0&&rem<=10*60000;
 $('next').dataset.ph=ph;$('next').classList.toggle('urgent',!!urgent);
-const cd=pi!==ci?'':p.end?left(rem):'',lab=p.plat?(/号車/.test(p.plat)?'座席':'のりば'):'',dots=`<span class="dots">${use.map(i=>dot(i.cat)).join('')}</span>`;
+const cd=pi!==ci||p.star?'':p.end?left(rem):'',lab=p.plat?(/号車/.test(p.plat)?'座席':'のりば'):'',dots=`<span class="dots">${use.map(i=>dot(i.cat)).join('')}</span>`;
 let prog='';
 if(ph==='pre'){const m=S.items.filter(i=>i.must),d=m.filter(i=>i.done).length;prog=`<p class="prog">持ち物 必須 ${d}/${m.length}${d<m.length?' <i>まだ'+(m.length-d)+'つ</i>':''}</p>`;prog+=wxCardHTML()}
 const dayM=!p.end&&pi===ci&&typeof MEM!=='undefined'?((S.home&&MEM.find(m=>m.asset===S.home))||MEM.find(m=>m.scene==='day'&&m.kind==='video')):null;
